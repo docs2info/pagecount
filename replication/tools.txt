@@ -1,0 +1,8 @@
+pagecount
+pdfinfo
+mutool
+qpdf
+pdfcpu
+gs
+pdf.js
+pdfium

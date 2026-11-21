@@ -9,13 +9,9 @@ import (
 // TestNoNet enforces the "sends nothing anywhere" promise: the binary must not link any net
 // package, directly or transitively.
 func TestNoNet(t *testing.T) {
-	gobin, err := exec.LookPath("go")
+	out, err := exec.Command("go", "list", "-deps", ".").Output()
 	if err != nil {
-		t.Fatalf("go tool not found on PATH: %v", err)
-	}
-	out, err := exec.Command(gobin, "list", "-deps", ".").Output()
-	if err != nil {
-		t.Fatalf("go list -deps .: %v", err)
+		t.Fatalf("go list -deps . (needs go on PATH): %v", err)
 	}
 	for _, pkg := range strings.Fields(string(out)) {
 		if strings.HasPrefix(pkg, "net") {

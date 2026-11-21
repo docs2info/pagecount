@@ -1,0 +1,32 @@
+files	245
+tools	pagecount pdfinfo gs pdf.js pdfium
+
+1. Per tool, against pagecount (agree/disagree: files where both returned a count)
+tool       count  agree  disagree  REFUSED  ERROR
+pagecount  240    -      -         5        0
+pdfinfo    238    235    0         7        0
+gs         242    238    1         3        0
+pdf.js     241    234    4         2        2
+pdfium     243    239    1         2        0
+
+2. Files where two tools return different counts: 8
+damaged/03-shared-leaf.pdf	pagecount=3	pdfinfo=3	gs=4	pdf.js=3	pdfium=3
+damaged/07-typed-intermediate.pdf	pagecount=REFUSED	pdfinfo=3	gs=2	pdf.js=2	pdfium=3
+damaged/08-count-high.pdf	pagecount=3	pdfinfo=REFUSED	gs=3	pdf.js=3	pdfium=7
+damaged/09-count-zero.pdf	pagecount=3	pdfinfo=REFUSED	gs=3	pdf.js=0	pdfium=3
+damaged/11-count-huge-1e9.pdf	pagecount=REFUSED	pdfinfo=1	gs=3	pdf.js=1	pdfium=3
+damaged/15-hybrid-xrefstm.pdf	pagecount=3	pdfinfo=3	gs=3	pdf.js=1	pdfium=3
+damaged/22-objstm-bad-first.pdf	pagecount=3	pdfinfo=3	gs=3	pdf.js=1	pdfium=3
+damaged/35-kids-not-array.pdf	pagecount=3	pdfinfo=3	gs=REFUSED	pdf.js=1	pdfium=3
+
+3. pagecount refusals: 5 of 245 files (2.0%)
+damaged/07-typed-intermediate.pdf	pagecount=REFUSED	pdfinfo=3	gs=2	pdf.js=2	pdfium=3
+damaged/11-count-huge-1e9.pdf	pagecount=REFUSED	pdfinfo=1	gs=3	pdf.js=1	pdfium=3
+damaged/28-encrypted-plain.pdf	pagecount=REFUSED	pdfinfo=3	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	candidate wrong refusal
+damaged/37-root-not-catalog.pdf	pagecount=REFUSED	pdfinfo=REFUSED	gs=3	pdf.js=REFUSED	pdfium=REFUSED	candidate wrong refusal
+damaged/41-count-missing.pdf	pagecount=REFUSED	pdfinfo=REFUSED	gs=REFUSED	pdf.js=3	pdfium=3	candidate wrong refusal
+candidate wrong refusals: 3 of 5
+decided: 5 right, 0 wrong, 0 undecided
+wrong-refusal rate: 0 of 5 (0.0%)
+
+4. pagecount against decisions: 26 decided, 0 differ

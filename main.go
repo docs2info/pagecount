@@ -18,10 +18,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	n, err := pdf.CountPages(b)
+	n, warns, err := pdf.CountPages(b)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s: refused: %v\n", os.Args[1], err)
 		os.Exit(2)
+	}
+	for _, w := range warns {
+		fmt.Fprintf(os.Stderr, "%s: %s\n", os.Args[1], w)
 	}
 	fmt.Printf("%s: %d pages\n", os.Args[1], n)
 }

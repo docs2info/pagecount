@@ -84,23 +84,37 @@ func (d *document) loadObjStm(stm int) (*objStream, error) {
 	if err != nil {
 		return nil, err
 	}
-	n, ok1 := asInt(nv)
-	first, ok2 := asInt(fv)
-	if !ok1 || !ok2 || n < 0 || first < 0 || first > len(data) {
-		return nil, errors.New("bad /N or /First")
+	n, ok := asInt(nv)
+	if !ok || n < 0 {
+		return nil, errors.New("bad /N")
+	}
+	// A damaged header is read as far as it goes: pairs up to /N or the first token that isn't a
+	// pair of integers; a /First outside the data is taken to be where the pairs end.
+	first, ok := asInt(fv)
+	badFirst := !ok || first < 0 || first > len(data)
+	l := &lexer{b: data}
+	if !badFirst {
+		l.b = data[:first]
 	}
 	s := &objStream{data: data, first: first}
-	l := &lexer{b: data[:first]}
 	for range n {
-		num, err := l.expectInt()
-		if err != nil {
-			return nil, err
-		}
-		off, err := l.expectInt()
-		if err != nil {
-			return nil, err
+		save := l.pos
+		num, err1 := l.expectInt()
+		off, err2 := l.expectInt()
+		if err1 != nil || err2 != nil {
+			l.pos = save
+			break
 		}
 		s.nums, s.offs = append(s.nums, num), append(s.offs, off)
+	}
+	if len(s.nums) < n {
+		d.warn("object stream %d: header holds %d of /N %d pairs", stm, len(s.nums), n)
+	}
+	if badFirst {
+		l.skipSpace()
+		s.first = l.pos
+		d.warn("object stream %d: /First outside the data; objects taken to start after the header",
+			stm)
 	}
 	return s, nil
 }

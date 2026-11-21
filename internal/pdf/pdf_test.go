@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -54,23 +55,22 @@ func TestCountPages(t *testing.T) {
 	for _, c := range []struct {
 		path string
 		want int
-		err  string
+		warn string
 	}{
-		{"../../three.pdf", 3, ""},
+		{"testdata/three.pdf", 3, ""},
 		{"testdata/classic.pdf", 3, ""},
 		{"testdata/objstm.pdf", 3, ""},
 		{"testdata/hybrid.pdf", 3, ""},
 		{"testdata/incremental.pdf", 2, ""},
-		{"testdata/badcount.pdf", 3, "count mismatch: /Count=4 walked=3"},
+		{"testdata/badcount.pdf", 3, "/Count 4 disagrees with walked tree 3"},
 	} {
 		b, err := os.ReadFile(c.path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		n, err := CountPages(b)
-		if got := fmt.Sprint(err); n != c.want || (c.err == "" && err != nil) || (c.err != "" &&
-			got != c.err) {
-			t.Errorf("%s: got %d, %v; want %d, %q", c.path, n, err, c.want, c.err)
+		n, warns, err := CountPages(b)
+		if got := strings.Join(warns, "; "); n != c.want || err != nil || got != c.warn {
+			t.Errorf("%s: got %d, %q, %v; want %d, %q", c.path, n, got, err, c.want, c.warn)
 		}
 	}
 }
@@ -89,7 +89,7 @@ func TestCountPagesRefuses(t *testing.T) {
 		"noroot":      {classic(3, "<< /Size 6 /Root 9 0 R >>").Bytes(), "unresolvable /Root"},
 		"nopages":     {classic(3, "<< /Size 6 /Root 3 0 R >>").Bytes(), "unresolvable /Pages"},
 	} {
-		if n, err := CountPages(c.in); n != 0 || fmt.Sprint(err) != c.err {
+		if n, _, err := CountPages(c.in); n != 0 || fmt.Sprint(err) != c.err {
 			t.Errorf("%s: got %d, %v; want 0, %q", name, n, err, c.err)
 		}
 	}
@@ -154,6 +154,8 @@ type pdfWriter struct {
 	lastXref int
 }
 
+// newPDF starts a file with the %PDF-version header and the high-byte comment line (§7.5.2)
+// that marks it as binary.
 func newPDF(version string) *pdfWriter {
 	w := pdfWriter{off: map[int]int{}}
 	w.WriteString("%PDF-" + version + "\n%\xe2\xe3\xcf\xd3\n")

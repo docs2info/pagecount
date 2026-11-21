@@ -148,21 +148,21 @@ func parseObjectDepth(l *lexer, depth int) (any, error) {
 // resolved through length.
 func parseIndirect(b []byte, off int, want Ref, length func(any) (int, error)) (any, error) {
 	if !(0 <= off && off < len(b)) {
-		return nil, fmt.Errorf("object offset %d outside file", off)
+		return nil, fmt.Errorf("object offset %d outside file: %w", off, errXrefDamaged)
 	}
 	l := lexer{b: b, pos: off}
 	num, err1 := l.expectInt()
 	gen, err2 := l.expectInt()
 	if err1 != nil || err2 != nil || l.expectKeyword("obj") != nil {
-		return nil, fmt.Errorf("no object header at offset %d", off)
+		return nil, fmt.Errorf("no object header at offset %d: %w", off, errXrefDamaged)
 	}
 	if want.Num >= 0 && num != want.Num {
-		return nil, fmt.Errorf("object number mismatch: offset %d holds %d %d, want %d %d",
-			off, num, gen, want.Num, want.Gen)
+		return nil, fmt.Errorf("object number mismatch: offset %d holds %d %d, want %d %d: %w",
+			off, num, gen, want.Num, want.Gen, errXrefDamaged)
 	}
 	if want.Num >= 0 && gen != want.Gen {
-		return nil, fmt.Errorf("object generation mismatch: offset %d holds %d %d, want %d %d",
-			off, num, gen, want.Num, want.Gen)
+		return nil, fmt.Errorf("object generation mismatch: offset %d holds %d %d, want %d %d: %w",
+			off, num, gen, want.Num, want.Gen, errXrefDamaged)
 	}
 	o, err := parseObject(&l)
 	if err != nil {

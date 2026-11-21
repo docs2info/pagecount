@@ -1,0 +1,8 @@
+pagecount	a64b02a19935ea66035abcd339c78cba71d8b821
+pdfinfo	pdfinfo version 26.07.0
+mutool	mutool version 1.26.4
+qpdf	qpdf version 12.4.2
+pdfcpu	version: v0.16.4
+gs	10.06.0
+pdf.js	pdfjs-dist 6.5.438 (node v22.22.1)
+pdfium	pypdfium2 5.3.0 (pdfium 145.0.7616.0)

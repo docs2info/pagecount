@@ -1,11 +1,12 @@
-// adversarial_test.go gives CountPages hostile and edge-case PDFs. Most are three.pdf's structure
-// with one part changed by variant. 04-cycle, for example, replaces three.pdf's
+// damaged_cases_test.go gives CountPages damaged and edge-case PDFs, written by pagecount's
+// author. Most are three.pdf's structure with one part changed by variant. 04-cycle, for example,
+// replaces three.pdf's
 //
 //	<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>
 //
 // with /Kids [6 0 R 5 0 R], where object 6's /Kids lead back to object 2: a cycle in the page tree
-// (ISO 32000-1 §7.7.3). Each entry in adversarial states the count CountPages must return or the
-// error it must give.
+// (ISO 32000-1 §7.7.3). Each entry in damagedCases states the count CountPages must return and
+// the warning it must give, or the error it must give.
 
 package pdf
 
@@ -20,82 +21,91 @@ import (
 	"testing"
 )
 
-// adversarial lists hostile or edge-case PDFs (written to testdata/adversarial/ under -update).
+// damagedCases lists damaged or edge-case PDFs (written to testdata/damaged/ under -update).
 // Each is a variant of the 3-page classic-xref base (catalog 1, /Pages 2, pages 3–5) unless its
 // generator says otherwise. want is the count CountPages must return; err, if set, a substring its
-// error must hold.
-var adversarial = []struct {
+// error must hold; warn, if set, a substring one of its warnings must hold, and if not, it must
+// give no warnings. The damaged-file rules (README "Damaged files: a choice") have their own tests
+// in damaged_test.go.
+var damagedCases = []struct {
 	name string
 	gen  func() []byte
 	want int
 	err  string
+	warn string
 }{
-	{"01-two-roots", twoRoots, 1, ""},
-	{"02-update-swaps-catalog", updateSwapsCatalog, 1, ""},
+	{"01-two-roots", twoRoots, 1, "", ""},
+	{"02-update-swaps-catalog", updateSwapsCatalog, 1, "", ""},
 	// RULE: a page is an object, so a /Page listed twice in /Kids counts once.
 	{"03-shared-leaf", variant(func(o map[int]string) {
 		o[2] = pagesNode("3 0 R 3 0 R 4 0 R 5 0 R", 3)
-	}), 3, ""},
+	}), 3, "", ""},
 	{"04-cycle", variant(func(o map[int]string) {
 		o[2] = pagesNode("6 0 R 5 0 R", 3)
 		o[6] = pagesNode("3 0 R 4 0 R 2 0 R", 2)
-	}), 0, "cycle"},
-	{"05-deep-tree", deepTree, 1, ""},
-	// RULE: /Type alone decides what a node is; a node without /Type /Page or /Pages is an error,
-	// whatever other keys it has.
+	}), 3, "", "cycle in page tree"},
+	{"05-deep-tree", deepTree, 1, "", ""},
+	// RULE: a kid that isn't an inner node is a page, typed or not.
 	{"06-untyped-leaf", variant(func(o map[int]string) {
 		o[5] = "<< /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R >>"
 		o[6] = "<< /Length 7 >>\nstream\n0 0 m S\nendstream"
-	}), 0, "page tree: node has no /Type"},
+	}), 3, "", "node with /Type missing counted as a page"},
 	// RULE: a /Type /Page node with /Kids is contradictory and an error, not 1 page or its kids.
 	{"07-typed-intermediate", variant(func(o map[int]string) {
 		o[2] = pagesNode("3 0 R 4 0 R", 3)
 		o[4] = "<< /Type /Page /Parent 2 0 R /Kids [5 0 R] /Count 1 >>"
-	}), 0, "/Page node has /Kids"},
+	}), 0, "/Page node has /Kids", ""},
+	// RULE: the walked count wins over a present but wrong root /Count.
 	{"08-count-high", variant(func(o map[int]string) { o[2] = pagesNode("3 0 R 4 0 R 5 0 R", 7) }),
-		3, "count mismatch: /Count=7 walked=3"},
+		3, "", "/Count 7 disagrees with walked tree 3"},
 	{"09-count-zero", variant(func(o map[int]string) { o[2] = pagesNode("3 0 R 4 0 R 5 0 R", 0) }),
-		3, "count mismatch"},
+		3, "", "/Count 0 disagrees with walked tree 3"},
 	{"10-count-negative", variant(func(o map[int]string) { o[2] = pagesNode("3 0 R 4 0 R 5 0 R", -1) }),
-		3, "count mismatch"},
+		3, "", "/Count -1 disagrees with walked tree 3"},
 	{"11-count-huge", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 2147483648 >>"
-	}), 3, "count mismatch"},
-	// 1e9 is not PDF number syntax (§7.3.3), so /Pages fails to parse.
+	}), 3, "", "/Count 2147483648 disagrees with walked tree 3"},
+	// 1e9 is not PDF number syntax (§7.3.3), so /Pages fails to parse: refused, as any object on
+	// the way to the pages that doesn't parse is.
 	{"11-count-huge-1e9", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 1e9 >>"
-	}), 0, `unexpected keyword "1e9"`},
+	}), 0, `unexpected keyword "1e9"`, ""},
 	{"12-indirect-everything", variant(func(o map[int]string) {
 		o[2] = "<< /Type 6 0 R /Kids 7 0 R /Count 8 0 R >>"
 		for n := 3; n <= 5; n++ {
 			o[n] = "<< /Type 9 0 R /Parent 2 0 R /MediaBox [0 0 595 842] >>"
 		}
 		o[6], o[7], o[8], o[9] = "/Pages", "[3 0 R 4 0 R 5 0 R]", "3", "/Page"
-	}), 3, ""},
-	{"13-xref-wrong-offset", xrefWrongOffset, 0, "object number mismatch"},
-	{"14-xref-wrong-gen", xrefWrongGen, 0, "object generation mismatch"},
-	{"15-hybrid-xrefstm", hybridPDF, 3, ""},
-	{"16-xref-index-gaps", xrefIndexGaps, 3, ""},
-	{"17-double-definition", doubleDefinition, 3, ""},
-	{"18-objstm-then-direct", objstmThenDirect, 3, ""},
-	{"19-predictor-12", func() []byte { return predictorPDF(12) }, 3, ""},
-	{"20-predictor-2", func() []byte { return predictorPDF(2) }, 3, ""},
-	{"21-objstm-bad-n", func() []byte { return badObjStm(5, 0) }, 0, "object stream 6"},
-	{"22-objstm-bad-first", func() []byte { return badObjStm(3, 10) }, 0, "bad /N or /First"},
-	{"23-startxref-off-by-3", startxrefOffBy3, 0, "neither xref table nor xref stream"},
-	{"24-two-eof", twoEOF, 0, "no object header"},
+	}), 3, "", ""},
+	// RULE: an xref offset that doesn't hold the object it names, or a startxref that doesn't land
+	// on an xref section, rebuilds the xref by scanning for object headers.
+	{"13-xref-wrong-offset", xrefWrongOffset, 3, "", "xref rebuilt by scan"},
+	{"14-xref-wrong-gen", xrefWrongGen, 3, "", "xref rebuilt by scan"},
+	{"15-hybrid-xrefstm", hybridPDF, 3, "", ""},
+	{"16-xref-index-gaps", xrefIndexGaps, 3, "", ""},
+	{"17-double-definition", doubleDefinition, 3, "", ""},
+	{"18-objstm-then-direct", objstmThenDirect, 3, "", ""},
+	{"19-predictor-12", func() []byte { return predictorPDF(12) }, 3, "", ""},
+	{"20-predictor-2", func() []byte { return predictorPDF(2) }, 3, "", ""},
+	// RULE: an object stream header is read as far as it goes.
+	{"21-objstm-bad-n", func() []byte { return badObjStm(5, 0) }, 3, "",
+		"header holds 3 of /N 5 pairs"},
+	{"22-objstm-bad-first", func() []byte { return badObjStm(3, 10) }, 3, "",
+		"/First outside the data"},
+	{"23-startxref-off-by-3", startxrefOffBy3, 3, "", "xref rebuilt by scan"},
+	{"24-two-eof", twoEOF, 3, "", "xref rebuilt by scan"},
 	{"25-page-in-string", variant(func(o map[int]string) {
 		o[6] = "(3 0 obj << /Type /Page >> endobj)"
-	}), 3, ""},
+	}), 3, "", ""},
 	{"26-page-in-stream", variant(func(o map[int]string) {
 		o[3] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R >>"
 		o[6] = "<< /Length 32 >>\nstream\n3 0 obj << /Type /Page >> endobj\nendstream"
-	}), 3, ""},
-	{"27-free-list-kid", freeListKid, 0, "free object referenced"},
+	}), 3, "", ""},
+	{"27-free-list-kid", freeListKid, 3, "", "kid 5 0 R (missing or free) is not a dictionary"},
 	{"28-encrypted-plain", func() []byte {
 		return classicPDF(baseObjs(), " /Encrypt << /Filter /Standard /V 1 /R 2 >>")
-	}, 0, "encrypted"},
-	{"29-linearized-lie", linearizedLie, 3, ""},
+	}, 0, "encrypted", ""},
+	{"29-linearized-lie", linearizedLie, 3, "", ""},
 	{"30-name-hex", func() []byte {
 		o := map[int]string{
 			1: "<< /T#79pe /Catalog /Pag#65s 2 0 R >>",
@@ -105,55 +115,67 @@ var adversarial = []struct {
 			o[n] = "<< /T#79pe /Pag#65 /Parent 2 0 R >>"
 		}
 		return classicPDF(o, "")
-	}, 3, ""},
+	}, 3, "", ""},
 	{"31-comment-in-dict", variant(func(o map[int]string) {
 		o[2] = "<< /Type% c\n/Pages /Kids%\n[3 0 R 4 0 R 5 0 R] /Count 3 >>"
 		for n := 3; n <= 5; n++ {
 			o[n] = "<< /Type% c\n/Page /Parent 2 0 R >>"
 		}
-	}), 3, ""},
-	{"32-null-whitespace", nullWhitespace, 3, ""},
-	{"33-cr-only-eol", func() []byte { return styledPDF("\r", " \r") }, 3, ""},
+	}), 3, "", ""},
+	{"32-null-whitespace", nullWhitespace, 3, "", ""},
+	{"33-cr-only-eol", func() []byte { return styledPDF("\r", " \r") }, 3, "", ""},
 	// RULE: xref tables are read as tokens, so 19-byte entries (no space before the EOL) are
 	// tolerated; every offset is still checked against the object header it points at.
-	{"34-xref-19-byte", func() []byte { return styledPDF("\n", "\n") }, 3, ""},
+	{"34-xref-19-byte", func() []byte { return styledPDF("\n", "\n") }, 3, "", ""},
+	// RULE: an inner node whose /Kids isn't an array is refused.
 	{"35-kids-not-array", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids << /A 3 0 R >> /Count 3 >>"
-	}), 0, "/Kids is not an array"},
+	}), 0, "/Kids is not an array", ""},
 	{"36-kid-not-dict", variant(func(o map[int]string) { o[2] = pagesNode("3 0 R 4 0 R 42", 3) }),
-		0, "kid is not a dictionary"},
-	{"37-root-not-catalog", func() []byte { return classicPDF(baseObjs(), "", 2) }, 0, "unresolvable /Pages"},
-	// RULE: the catalog's /Pages must be a /Type /Pages node; a lone /Page there is an error.
+		3, "", "kid 42 is not a dictionary; counted as a page"},
+	{"37-root-not-catalog", func() []byte { return classicPDF(baseObjs(), "", 2) }, 0,
+		"unresolvable /Pages", ""},
+	// RULE: a catalog /Pages that is a page is a one-page document.
 	{"38-pages-ref-to-leaf", variant(func(o map[int]string) {
 		o[1] = "<< /Type /Catalog /Pages 3 0 R >>"
-	}), 0, "root /Type is /Page, want /Pages"},
+	}), 1, "", "catalog /Pages is not a /Pages node"},
 	{"39-count-real", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3.0 >>"
-	}), 0, "/Count is not an integer"},
+	}), 3, "", "/Count 3.0 disagrees with walked tree 3"},
 	{"40-count-overflow", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 99999999999999999999 >>"
-	}), 0, "/Count out of range"},
+	}), 3, "", "/Count 100000000000000000000 disagrees with walked tree 3"},
+	// RULE: a root /Pages without /Count is refused.
 	{"41-count-missing", variant(func(o map[int]string) {
 		o[2] = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] >>"
-	}), 0, "/Pages has no /Count"},
+	}), 0, "/Pages has no /Count", ""},
 	// RULE: a reference whose generation the xref doesn't hold is null, whichever order the
-	// references are reached in; a cached object must not answer for another generation.
+	// references are reached in; a cached object must not answer for another generation. As a
+	// kid, null is a page.
 	{"42-stale-gen-after", variant(func(o map[int]string) { o[2] = pagesNode("3 0 R 3 1 R", 2) }),
-		0, "missing object referenced: 3 1 R"},
+		2, "", "kid 3 1 R (missing or free)"},
 	{"43-stale-gen-before", variant(func(o map[int]string) { o[2] = pagesNode("3 1 R 3 0 R", 2) }),
-		0, "missing object referenced: 3 1 R"},
+		2, "", "kid 3 1 R (missing or free)"},
+	// The rebuild scans object headers and doesn't read free entries, so an object an update
+	// freed comes back.
+	{"45-xref-revived-deleted", xrefRevivedDeleted, 3, "", "xref rebuilt by scan"},
+	// A missing /Kids is not an array, so it is refused (35-kids-not-array's rule); pages 3–5
+	// stay in the file, unreferenced, and are not counted.
+	{"46-kids-missing", variant(func(o map[int]string) {
+		o[2] = "<< /Type /Pages /Count 3 >>"
+	}), 0, "/Kids is not an array", ""},
 }
 
-// TestAdversarial runs CountPages on each generator's output. -update also writes the files to
-// testdata/adversarial/ (gitignored) for inspection with other tools.
-func TestAdversarial(t *testing.T) {
-	dir := filepath.Join("testdata", "adversarial")
+// TestDamaged runs CountPages on each generator's output. -update also writes the files to
+// testdata/damaged/ (gitignored) for inspection with other tools.
+func TestDamaged(t *testing.T) {
+	dir := filepath.Join("testdata", "damaged")
 	if update {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, c := range adversarial {
+	for _, c := range damagedCases {
 		t.Run(c.name, func(t *testing.T) {
 			b := c.gen()
 			if update {
@@ -161,7 +183,7 @@ func TestAdversarial(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			n, err := CountPages(b)
+			n, warns, err := CountPages(b)
 			switch {
 			case c.err == "" && err != nil:
 				t.Errorf("got %d, %v; want %d", n, err, c.want)
@@ -169,6 +191,12 @@ func TestAdversarial(t *testing.T) {
 				t.Errorf("got %d, %v; want error containing %q", n, err, c.err)
 			case n != c.want:
 				t.Errorf("got %d, %v; want %d", n, err, c.want)
+			case c.warn == "" && len(warns) > 0:
+				t.Errorf("got warnings %q; want none", warns)
+			case c.warn != "" && !slices.ContainsFunc(warns, func(w string) bool {
+				return strings.Contains(w, c.warn)
+			}):
+				t.Errorf("got warnings %q; want one containing %q", warns, c.warn)
 			}
 		})
 	}
@@ -447,6 +475,15 @@ func freeListKid() []byte {
 	return w.Bytes()
 }
 
+// xrefRevivedDeleted: the base, then an update that frees page 3 (/Kids still names it), with
+// startxref 3 bytes before the update's xref table.
+func xrefRevivedDeleted() []byte {
+	w := classicW(baseObjs(), "")
+	prev := w.lastXref
+	w.table([]xrow{{3, -1, 1}}, fmt.Sprintf("<< /Size 6 /Root 1 0 R /Prev %d >>", prev))
+	return setStartxref(w.Bytes(), w.lastXref-3)
+}
+
 // linearizedLie: a first-object /Linearized dictionary claiming /N 10 pages.
 func linearizedLie() []byte {
 	w := newPDF("1.4")
@@ -518,12 +555,12 @@ func spreadBomb(pad int) []byte {
 // so many small bombs can't add up to an exhausted heap. Lowered here to keep the test fast.
 func TestDecodedBudget(t *testing.T) {
 	b := spreadBomb(400 << 10) // 3 × ~400 KiB
-	if n, err := CountPages(b); err != nil || n != 3 {
+	if n, _, err := CountPages(b); err != nil || n != 3 {
 		t.Fatalf("default budget: got %d, %v; want 3", n, err)
 	}
 	defer func(old int) { maxDecoded = old }(maxDecoded)
 	maxDecoded = 1 << 20
-	if n, err := CountPages(b); err == nil || !strings.Contains(err.Error(), "decoded streams exceed") {
+	if n, _, err := CountPages(b); err == nil || !strings.Contains(err.Error(), "decoded streams exceed") {
 		t.Errorf("1 MiB budget: got %d, %v; want error containing %q", n, err, "decoded streams exceed")
 	}
 }

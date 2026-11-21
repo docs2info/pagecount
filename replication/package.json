@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "pdf.js for cmd/compare; install with npm install in this directory",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

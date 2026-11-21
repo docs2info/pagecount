@@ -33,10 +33,14 @@ go.work.sum
 # .idea/
 # .vscode/
 
-# Adversarial fixtures, written by go test -run TestAdversarial -update
-internal/pdf/testdata/adversarial/
+# Damaged-file fixtures, written by go test -run TestDamaged -update
+internal/pdf/testdata/damaged/
 
 # Release builds, written by make release-local
 /dist/
 .DS_Store
 xtmp/
+CLAUDE.md
+
+# pdf.js for cmd/compare, written by npm install in replication/
+replication/node_modules/

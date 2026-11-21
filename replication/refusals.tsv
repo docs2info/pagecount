@@ -1,0 +1,33 @@
+file	decision	reason
+damaged/03-shared-leaf.pdf	count 3	majority counts
+damaged/04-cycle.pdf	count 3	majority counts
+damaged/05-deep-tree.pdf	count 1	majority counts
+damaged/06-untyped-leaf.pdf	count 3	majority counts
+damaged/07-typed-intermediate.pdf	refuse	tie
+damaged/08-count-high.pdf	count 3	majority counts
+damaged/09-count-zero.pdf	count 3	majority counts
+damaged/10-count-negative.pdf	count 3	majority counts
+damaged/11-count-huge-1e9.pdf	refuse	tie
+damaged/11-count-huge.pdf	count 3	majority counts
+damaged/13-xref-wrong-offset.pdf	count 3	majority counts
+damaged/14-xref-wrong-gen.pdf	count 3	majority counts
+damaged/15-hybrid-xrefstm.pdf	count 3	majority counts
+damaged/16-xref-index-gaps.pdf	count 3	majority counts
+damaged/21-objstm-bad-n.pdf	count 3	majority counts
+damaged/22-objstm-bad-first.pdf	count 3	majority counts
+damaged/23-startxref-off-by-3.pdf	count 3	majority counts
+damaged/24-two-eof.pdf	count 3	majority counts
+damaged/27-free-list-kid.pdf	count 3	majority counts
+damaged/28-encrypted-plain.pdf	refuse	majority refuses
+damaged/30-name-hex.pdf	count 3	majority counts
+damaged/31-comment-in-dict.pdf	count 3	majority counts
+damaged/35-kids-not-array.pdf	refuse	tie
+damaged/36-kid-not-dict.pdf	count 3	majority counts
+damaged/37-root-not-catalog.pdf	refuse	majority refuses
+damaged/38-pages-ref-to-leaf.pdf	count 1	majority counts
+damaged/39-count-real.pdf	count 3	majority counts
+damaged/40-count-overflow.pdf	count 3	majority counts
+damaged/41-count-missing.pdf	refuse	majority refuses
+damaged/42-stale-gen-after.pdf	count 2	majority counts
+damaged/43-stale-gen-before.pdf	count 2	majority counts
+damaged/45-xref-revived-deleted.pdf	count 3	majority counts

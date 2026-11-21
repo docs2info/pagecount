@@ -1,18 +1,21 @@
-// corpus compares pagecount's page count with poppler's pdfinfo across a directory of PDFs. It
-// writes one TSV row per file and prints a summary: agree, refused (grouped by error), disagree.
+// corpus compares pagecount's page count with poppler's pdfinfo on every PDF listed in
+// replication/corpus.txt (one "<path> <sha256>" line per file, path relative to the repo root; run
+// it from there). It fails, naming each file, if any listed file is missing or its SHA-256 differs.
+// It writes one TSV row per file and prints a summary: agree, refused (grouped by error), disagree.
 //
-//	go run ./cmd/corpus [-o corpus.tsv] DIR
+//	go run ./cmd/corpus [-o corpus.tsv]
 package main
 
 import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,8 +27,18 @@ import (
 	"github.com/docs2info/pagecount/internal/pdf"
 )
 
-// row is one file's result. pagecountCount and pdfinfoCount are -1 when absent. On a count
-// mismatch CountPages returns the walked count with its error; that count is kept.
+// corpusList is the file list, relative to the repo root.
+const corpusList = "replication/corpus.txt"
+
+// entry is one listed file: path relative to the corpus root, and sum, its expected SHA-256 as 64
+// lowercase hex digits.
+type entry struct {
+	path string
+	sum  string
+}
+
+// row is one file's result. pagecountCount and pdfinfoCount are -1 when absent. CountPages
+// warnings (damage it counted through) aren't recorded; the count is.
 type row struct {
 	file           string
 	pagecountCount int
@@ -39,8 +52,8 @@ func main() {
 	flag.StringVar(&out, "o", "corpus.tsv", "TSV output path")
 	flag.DurationVar(&timeout, "timeout", time.Minute, "per-file pdfinfo timeout")
 	flag.Parse()
-	if flag.NArg() != 1 {
-		fmt.Fprintln(os.Stderr, "usage: corpus [-o corpus.tsv] DIR")
+	if flag.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: corpus [-o corpus.tsv]")
 		os.Exit(2)
 	}
 	pdfinfo, err := exec.LookPath("pdfinfo")
@@ -48,7 +61,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "corpus: pdfinfo not found on PATH (install poppler-utils):", err)
 		os.Exit(1)
 	}
-	rows, err := run(flag.Arg(0), pdfinfo, timeout)
+	entries, err := readList(corpusList)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "corpus:", err)
+		os.Exit(1)
+	}
+	rows, err := run(".", entries, pdfinfo, timeout)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "corpus:", err)
 		os.Exit(1)
@@ -60,38 +78,97 @@ func main() {
 	summarize(os.Stdout, rows)
 }
 
-// run walks dir in lexical order and evaluates every *.pdf (case-insensitive).
-func run(dir, pdfinfo string, timeout time.Duration) ([]row, error) {
-	var rows []row
-	err := filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+// readList parses the file at path as non-empty lines of "<path> <sha256>", split at the last
+// space, and returns one entry per line. It returns an error if the file cannot be read, lists no
+// files, or has a line without a 64-digit lowercase hex SHA-256.
+func readList(path string) ([]entry, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("file list: %w", err)
+	}
+	var entries []entry
+	for i, line := range strings.Split(string(b), "\n") {
+		if line = strings.TrimSpace(line); line == "" {
+			continue
 		}
-		if e.IsDir() || !strings.EqualFold(filepath.Ext(path), ".pdf") {
-			return nil
+		j := strings.LastIndexByte(line, ' ')
+		if j <= 0 || !isSHA256(line[j+1:]) {
+			return nil, fmt.Errorf("file list %s:%d: want \"<path> <sha256>\", got %q", path, i+1, line)
 		}
-		rel, err := filepath.Rel(dir, path)
+		entries = append(entries, entry{path: line[:j], sum: line[j+1:]})
+	}
+	if len(entries) == 0 {
+		return nil, fmt.Errorf("file list %s: no files", path)
+	}
+	return entries, nil
+}
+
+// isSHA256 reports whether s is 64 lowercase hex digits.
+func isSHA256(s string) bool {
+	if len(s) != 2*sha256.Size {
+		return false
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// verify checks every entry's file under root exists and has its listed SHA-256. It returns nil, or
+// one joined error naming each file that is missing, unreadable, or differs.
+func verify(root string, entries []entry) error {
+	var errs []error
+	for _, e := range entries {
+		sum, err := fileSHA256(filepath.Join(root, e.path))
 		if err != nil {
-			rel = path
+			errs = append(errs, fmt.Errorf("corpus file %s: %w", e.path, err))
+		} else if sum != e.sum {
+			errs = append(errs, fmt.Errorf("corpus file %s: sha256 %s, want %s", e.path, sum, e.sum))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// fileSHA256 returns the lowercase hex SHA-256 of the file at path.
+func fileSHA256(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// run verifies entries under root, then evaluates each file in order and returns one row per file.
+// It fails before evaluating anything if any listed file is missing or its SHA-256 differs: a listed
+// file is a named input, not optional.
+func run(root string, entries []entry, pdfinfo string, timeout time.Duration) ([]row, error) {
+	if err := verify(root, entries); err != nil {
+		return nil, err
+	}
+	rows := make([]row, 0, len(entries))
+	for i, e := range entries {
+		rel := e.path
+		path := filepath.Join(root, rel)
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("corpus file %s: %w", rel, err)
 		}
 		r := row{file: rel, pagecountCount: -1, pdfinfoCount: -1}
-		if b, err := os.ReadFile(path); err != nil {
+		if n, _, err := pdf.CountPages(b); err != nil {
 			r.pagecountErr = err.Error()
-		} else if n, err := pdf.CountPages(b); err != nil {
-			r.pagecountErr = err.Error()
-			if n > 0 {
-				r.pagecountCount = n
-			}
 		} else {
 			r.pagecountCount = n
 		}
 		r.pdfinfoCount = pdfinfoPages(pdfinfo, path, timeout)
-		fmt.Fprintf(os.Stderr, "%d\t%s\n", len(rows)+1, rel)
+		fmt.Fprintf(os.Stderr, "%d\t%s\n", i+1, rel)
 		rows = append(rows, r)
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("walk %s: %w", dir, err)
 	}
 	return rows, nil
 }
@@ -117,9 +194,8 @@ func parsePages(out []byte) int {
 	return -1
 }
 
-func (r row) refused() bool  { return r.pagecountErr != "" }
-func (r row) agree() bool    { return !r.refused() && r.pagecountCount == r.pdfinfoCount }
-func (r row) disagree() bool { return !r.refused() && !r.agree() }
+func (r row) refused() bool { return r.pagecountErr != "" }
+func (r row) agree() bool   { return !r.refused() && r.pagecountCount == r.pdfinfoCount }
 
 func (r row) tsv() string {
 	return strings.Join([]string{clean(r.file), count(r.pagecountCount), clean(r.pagecountErr),
