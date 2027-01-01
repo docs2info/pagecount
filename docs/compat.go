@@ -1,3 +1,5 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package docs
 
 // Package docs holds machine-checked documentation ledgers for pagecount.
@@ -80,6 +82,36 @@ var CompatRules = []CompatRule{
 		RetiredSymbol: "errXrefDamaged",
 		TestName:      "TestDamagedXref",
 		AblationHook:  "git diff c7a5c09..af28760 -- internal/pdf/xref.go (L196-L201 at c7a5c09)",
+		Evidence: RuleEvidence{
+			RECAP200:       Refuted,
+			Damaged45:      Missing,
+			HeldOutArbiter: Verified,
+			StrictAblation: Verified,
+		},
+	},
+	{
+		ID:           "COMPAT-WARN-XREF-NEARBY",
+		Status:       RuleActive,
+		File:         "internal/pdf/xref.go",
+		Func:         "openDocument",
+		WarnFormat:   "startxref %d adjusted to offset %d",
+		TestName:     "TestXrefLocalRecovery",
+		AblationHook: "internal/pdf/xref.go:openDocument (drop findNearbyXref fallback)",
+		Evidence: RuleEvidence{
+			RECAP200:       Refuted,
+			Damaged45:      Verified,
+			HeldOutArbiter: Verified,
+			StrictAblation: Verified,
+		},
+	},
+	{
+		ID:           "COMPAT-WARN-XREF-CATALOG",
+		Status:       RuleActive,
+		File:         "internal/pdf/xref.go",
+		Func:         "openDocument",
+		WarnFormat:   "trailer missing or invalid; using catalog %d %d R from xref",
+		TestName:     "TestXrefLocalRecovery",
+		AblationHook: "internal/pdf/xref.go:openDocument (refuse on trailerErr instead of findCatalog)",
 		Evidence: RuleEvidence{
 			RECAP200:       Refuted,
 			Damaged45:      Missing,

@@ -1,4 +1,4 @@
-pagecount	fb0de4094377c10742cd3071e835e51f5d9129d8
+pagecount	047af3c918974541d34519b6432eae1f8a8097f1
 pdfinfo	pdfinfo version 26.11.0
 mutool	mutool version 1.28.6
 qpdf	qpdf version 12.4.2

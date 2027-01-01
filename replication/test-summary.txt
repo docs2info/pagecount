@@ -1,53 +1,47 @@
 files	400
-run	2026-11-21
+run	2027-01-01
 tools	pagecount pdfinfo mutool qpdf pdfcpu gs pdf.js pdfium
 
 1. Per tool, against pagecount (agree/disagree: files where both returned a count)
 tool       count  agree  disagree  REFUSED  ERROR
-pagecount  381    -      -         19       0
-pdfinfo    390    379    1         10       0
-mutool     388    378    0         12       0
-qpdf       391    380    1         9        0
-pdfcpu     384    374    0         16       0
-gs         391    381    0         9        0
-pdf.js     389    379    0         11       0
-pdfium     389    378    1         11       0
+pagecount  387    -      -         13       0
+pdfinfo    390    386    1         10       0
+mutool     388    384    0         12       0
+qpdf       391    386    1         9        0
+pdfcpu     384    383    0         16       0
+gs         391    387    0         9        0
+pdf.js     389    387    0         11       0
+pdfium     389    386    1         11       0
 
 2. Files where two tools return different counts: 1
 test/07a799be683ea9e7c6b38ad175f0c2baf11126d5f2202f69a10da7805c9e8cfc.pdf	pagecount=1	pdfinfo=3	mutool=REFUSED	qpdf=3	pdfcpu=REFUSED	gs=1	pdf.js=1	pdfium=3
 
-3. pagecount refusals: 19 of 400 files (4.8%)
-test/088b9163f08565e5eba976117698dc5fad60cdbec08947b032ee72ebbe90105c.pdf	pagecount=REFUSED	pdfinfo=33	mutool=33	qpdf=33	pdfcpu=33	gs=33	pdf.js=33	pdfium=33	candidate wrong refusal
+3. pagecount refusals: 13 of 400 files (3.2%)
 test/1975b26bb65b7db4b2326367e522603af49bb017c857809321153abeab15cf5b.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
 test/1ad0435f05931f6046129ac8c6fac8c22b8163675f20bd2d3407236b4ff1baec.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
-test/239103b376367b9dd99665ffa9a0109350e52bd4cb788b1c256eeb8ba0d66d34.pdf	pagecount=REFUSED	pdfinfo=841	mutool=841	qpdf=841	pdfcpu=841	gs=841	pdf.js=841	pdfium=841	candidate wrong refusal
-test/39304330f45adee698b17043d5d36734c063551a154233ac5d4cbd54bb957c4e.pdf	pagecount=REFUSED	pdfinfo=6	mutool=6	qpdf=6	pdfcpu=6	gs=6	pdf.js=6	pdfium=6	candidate wrong refusal
-test/45dc50d8a6510aa33ddfe315f020afbe6e130a9feff9c700f634887f5268f709.pdf	pagecount=REFUSED	pdfinfo=12	mutool=12	qpdf=12	pdfcpu=12	gs=12	pdf.js=12	pdfium=12	candidate wrong refusal
 test/496dfc5a4986c2c45c64c332fae53dea4861341f1ec9a5647c577cbbd87f4317.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
 test/4d0fa32c3e7d05402034b970d5ca8b1dc860fc7ce69dd10c88539216594a6806.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
 test/5233982bddd7fe77749ec6fd7b5fa4ddd79ac402dc2ca12053187ecbfdb2c241.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
+test/6fffce1306db9908dda80a1034eb231005addc05eb7cdeee79fa387b2b63acfd.pdf	pagecount=REFUSED	pdfinfo=1	mutool=1	qpdf=1	pdfcpu=REFUSED	gs=1	pdf.js=1	pdfium=1	candidate wrong refusal
+test/731e6dbf0ae78ce07193af43b7e00ebd1c7f3ed1120c7e0f3f555b25f21f02c2.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=1	qpdf=1	pdfcpu=REFUSED	gs=1	pdf.js=REFUSED	pdfium=REFUSED	candidate wrong refusal
 test/757d09b3848551528db51c28d724557d19729fb493f23888467af391b0316ae4.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
-test/764666b3eb53e56344fc3b541115a85efe41cd88a0f10055301788e77e66ead4.pdf	pagecount=REFUSED	pdfinfo=58	mutool=58	qpdf=58	pdfcpu=58	gs=58	pdf.js=58	pdfium=58	candidate wrong refusal
+test/75bd0033a2ddbb6933cc665a74f543f90fabbf14e76193412d54c08837ee2d17.pdf	pagecount=REFUSED	pdfinfo=149	mutool=149	qpdf=149	pdfcpu=149	gs=149	pdf.js=149	pdfium=149	candidate wrong refusal
+test/7c4227c1736a82775492c5341282394ce25d45c31f0876d9c7a9c2e17837bd93.pdf	pagecount=REFUSED	pdfinfo=1	mutool=1	qpdf=1	pdfcpu=REFUSED	gs=1	pdf.js=REFUSED	pdfium=REFUSED	candidate wrong refusal
 test/81c6cb83c4f01c729eba28afcbdcb2e23e3bf577f620bda19a7c1c799f94bf4e.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
-test/9b0f57901153f3f52292bdec83587e95f1eb9b8da04695359e8e5be73c438a4b.pdf	pagecount=REFUSED	pdfinfo=103	mutool=103	qpdf=103	pdfcpu=103	gs=103	pdf.js=103	pdfium=103	candidate wrong refusal
-test/a31b764426aeefa2670e4ce148ebd72e939d3ccffc46c2d7fada542eb4f23279.pdf	pagecount=REFUSED	pdfinfo=60	mutool=60	qpdf=60	pdfcpu=60	gs=60	pdf.js=60	pdfium=60	candidate wrong refusal
 test/aa5bc38dcaa0107be70a67e0b421d6fbe2f642f9a9a9cacd5432089b00579cb0.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
 test/b8cc39969e0bd28a1f78ad7b18f3933d6d7893d052ef5dfaeddff1f46cb1f634.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED
-test/bdcd8411b1f9219794d00b9ecff747b245f6ef260378c94d8083c2d08c367cde.pdf	pagecount=REFUSED	pdfinfo=12	mutool=12	qpdf=12	pdfcpu=12	gs=12	pdf.js=12	pdfium=12	candidate wrong refusal
-test/cd08b33a40ce8394c046141d0f4f545335c9729d23e9951f4fc08d65e9a24492.pdf	pagecount=REFUSED	pdfinfo=16	mutool=16	qpdf=16	pdfcpu=16	gs=16	pdf.js=16	pdfium=16	candidate wrong refusal
-test/f8e259358b50fada998c37d31bcc468657a38d6c3bbe2e11683b192ed75dabd8.pdf	pagecount=REFUSED	pdfinfo=21	mutool=21	qpdf=21	pdfcpu=21	gs=21	pdf.js=21	pdfium=21	candidate wrong refusal
-candidate wrong refusals: 10 of 19
+candidate wrong refusals: 4 of 13
 
 6. Scores against the vote (right: equal to the vote; k/n rate [95% Wilson interval])
 group test: 400 files
-  pagecount vs vote of the other 7       388/400 97.0% [94.8%, 98.3%]
+  pagecount vs vote of the other 7       396/400 99.0% [97.5%, 99.6%]
   baseline: always refuse                10/400 2.5% [1.4%, 4.5%]
   baseline: always 1 (most common vote)  56/400 14.0% [10.9%, 17.7%]
   paired, vote without both  pagecount                     tool                          only pagecount  only tool  McNemar p  verdict
-  pdfinfo                    387/400 96.8% [94.5%, 98.1%]  398/400 99.5% [98.2%, 99.9%]  0               11         0.000977   pdfinfo beats pagecount
-  mutool                     387/400 96.8% [94.5%, 98.1%]  395/400 98.8% [97.1%, 99.5%]  2               10         0.0386     mutool beats pagecount
-  qpdf                       387/400 96.8% [94.5%, 98.1%]  397/400 99.2% [97.8%, 99.7%]  0               10         0.00195    qpdf beats pagecount
-  pdfcpu                     388/400 97.0% [94.8%, 98.3%]  394/400 98.5% [96.8%, 99.3%]  5               11         0.21       within noise
-  gs                         387/400 96.8% [94.5%, 98.1%]  397/400 99.2% [97.8%, 99.7%]  0               10         0.00195    gs beats pagecount
-  pdf.js                     388/400 97.0% [94.8%, 98.3%]  398/400 99.5% [98.2%, 99.9%]  1               11         0.00635    pdf.js beats pagecount
-  pdfium                     388/400 97.0% [94.8%, 98.3%]  398/400 99.5% [98.2%, 99.9%]  1               11         0.00635    pdfium beats pagecount
+  pdfinfo                    397/400 99.2% [97.8%, 99.7%]  398/400 99.5% [98.2%, 99.9%]  1               2          1          within noise
+  mutool                     397/400 99.2% [97.8%, 99.7%]  395/400 98.8% [97.1%, 99.5%]  4               2          0.688      within noise
+  qpdf                       397/400 99.2% [97.8%, 99.7%]  397/400 99.2% [97.8%, 99.7%]  2               2          1          within noise
+  pdfcpu                     396/400 99.0% [97.5%, 99.6%]  394/400 98.5% [96.8%, 99.3%]  3               1          0.625      within noise
+  gs                         397/400 99.2% [97.8%, 99.7%]  397/400 99.2% [97.8%, 99.7%]  2               2          1          within noise
+  pdf.js                     396/400 99.0% [97.5%, 99.6%]  398/400 99.5% [98.2%, 99.9%]  0               2          0.5        within noise
+  pdfium                     396/400 99.0% [97.5%, 99.6%]  398/400 99.5% [98.2%, 99.9%]  0               2          0.5        within noise

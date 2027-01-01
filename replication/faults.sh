@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright © 2026 Peter Williams, 21 Boyle St, Ashburton 3147, Vic, Australia. All rights reserved.
+# Copyright © 2026 Peter Williams. All rights reserved.
 
 # faults.sh plants, one at a time, the fault each README "Wrong if" check looks for, and shows that
 # check failing. Source faults go through go test -overlay and data faults into a temporary copy,

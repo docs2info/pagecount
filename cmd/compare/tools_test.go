@@ -1,6 +1,11 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 //go:build tools
 
 package main
+
+// tools_test.go runs the installed comparison tools end to end against three.pdf and a non-PDF,
+// checking discover, run, versions.txt output, and the pdfium version and classifier.
 
 import (
 	"os"

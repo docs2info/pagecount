@@ -1,4 +1,11 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package replication
+
+// replication_test.go verifies the published replication artifacts in this directory: tools.txt
+// matches compare.ToolNames, arbiter-counts.tsv matches its SHA-256 and test.tsv, compare.tsv and
+// versions.txt cover every tool, and damaged-file results agree with the policy vote and
+// refusals.tsv.
 
 import (
 	"crypto/sha256"

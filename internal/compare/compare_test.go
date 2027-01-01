@@ -1,4 +1,9 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package compare
+
+// compare_test.go tests Vote, VoteReason, Decision parsing and matching, ReadTable and
+// ReadDecisions error handling, and Table.Write round-tripping and control-character rejection.
 
 import (
 	"bytes"

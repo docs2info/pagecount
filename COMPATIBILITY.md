@@ -26,6 +26,8 @@ to a new tagged file.
 | `COMPAT-XREF-SCAN` | `retired` | `xref.go` (`rebuild`, `headerBefore`), `pages.go` (`CountPages`) | `refuted` (0/200) | `verified` (5 cases; revives deleted objs) | `verified` (3 `testdata/` fixtures; 1 unscored `samples/` file) | `verified` (`af28760`) |
 | `COMPAT-TRAILER-UNION` | `retired` | `xref.go` (`rebuild`) | `refuted` (0/200) | `missing` | `missing` | `verified` (`af28760`) |
 | `COMPAT-CATALOG-FALLBACK` | `retired` | `xref.go` (`rebuild`) | `refuted` (0/200) | `missing` | `verified` (2 synthetic `testdata/` fixtures; 0 `samples/`) | `verified` (`af28760`) |
+| `COMPAT-WARN-XREF-NEARBY` | `active` | `xref.go` (`openDocument`, `findNearbyXref`, `object`) | `refuted` (0/200) | `verified` (2 cases; preserves free entries) | `verified` (1 synthetic `testdata/` fixture; 0 `samples/`) | `verified` (local recovery) |
+| `COMPAT-WARN-XREF-CATALOG` | `active` | `xref.go` (`openDocument`, `readTable`, `findCatalog`) | `refuted` (0/200) | `missing` (unit test only) | `verified` (2 synthetic `testdata/` fixtures; 0 `samples/`) | `verified` (local recovery) |
 | `COMPAT-WARN-COUNT-DISAGREE` | `active` | `pages.go` (`count`) | `refuted` (0/200) | `verified` (6 cases) | `verified` (1 scored `testdata/` fixture: arbiter=1, vote=3) | `missing` |
 | `COMPAT-WARN-CYCLE` | `active` | `pages.go` (`walk`) | `refuted` (0/200) | `verified` (1 case) | `missing` | `missing` |
 | `COMPAT-WARN-NON-DICT-KID` | `active` | `pages.go` (`walk`) | `refuted` (0/200) | `verified` (4 cases) | `refuted` (1 unscored `samples/` file: arbiter=`unknown` due to dangling kids) | `missing` |
@@ -121,6 +123,52 @@ registered test exists, and no retired symbol is reintroduced without updating t
 ---
 
 ### 2. Active Damage-Warning Rules (`d.warn` in `internal/pdf`)
+
+#### `COMPAT-WARN-XREF-NEARBY` — Bounded local xref search near shifted `startxref`
+
+- **Status:** `active` (`internal/pdf/xref.go`, `openDocument`, `findNearbyXref`, `(*document).object`).
+- **Warning:** `"startxref %d adjusted to offset %d"`.
+- **Behavior:** When the initial `startxref` offset lies inside the file but does not start with a
+  readable classic `xref` table or `/Type /XRef` stream, searches a bounded window
+  `[-16, +64]` bytes around `startxref` (ordered by distance, token-boundary checked) for the
+  nearest readable xref section. Records the byte shift (`nearOff - off`) as `xrefShift` so
+  uniformly shifted object offsets (and `/Prev` offsets) retry at `offset + xrefShift` if the raw
+  offset has no matching object header. Does not scan the full file and preserves all free (`f`)
+  entries in the table, so deleted objects are never revived.
+- **Evidence:**
+  - `RECAP (200)`: **`refuted`** — `0 / 200` triggered.
+  - `Damaged (45)`: **`verified`** — `23-startxref-off-by-3` and `45-xref-revived-deleted` (both
+    counted with free entries preserved; `24-two-eof` remains refused because both xrefs lie
+    outside `[-16, +64]`).
+  - `Held-out / Arbiter (400)`: **`verified`** — recovers `testdata/bug_664284.pdf` (`6fffce13…`,
+    UTF-8-mangled binary comment shifting `startxref` and all object offsets by `+4`; arbiter=`1`).
+    `0` `samples/` files triggered.
+  - `Strict ablation`: **`verified`** — toggling `findNearbyXref` off changes exactly 1 held-out
+    file (`testdata/bug_664284.pdf`: `1 → REFUSED`, arbiter `390/390 → 389/390`).
+- **Tests:** `TestXrefLocalRecovery`, `TestDamaged` (`23-startxref-off-by-3`,
+  `45-xref-revived-deleted`).
+- **Ablation hook:** Remove `findNearbyXref` fallback in `internal/pdf/xref.go:openDocument`.
+
+#### `COMPAT-WARN-XREF-CATALOG` — Indexed `/Type /Catalog` fallback when classic trailer is unusable
+
+- **Status:** `active` (`internal/pdf/xref.go`, `openDocument`, `readTable`, `findCatalog`).
+- **Warning:** `"trailer missing or invalid; using catalog %d %d R from xref"`.
+- **Behavior:** After reading a valid non-empty classic xref table (or chain), if the trailer is
+  missing (`startxref`/EOF where `trailer` belongs), fails to parse, or is not a dictionary, and
+  no `/Root` was obtained from a newer trailer, searches only the already-indexed in-use entries in
+  `d.xref` in descending object-number order for a dictionary with `/Type /Catalog`. Free entries
+  are skipped and raw bytes outside `d.xref` are never scanned.
+- **Evidence:**
+  - `RECAP (200)`: **`refuted`** — `0 / 200` triggered.
+  - `Damaged (45)`: **`missing`** — covered by unit/regression tests only.
+  - `Held-out / Arbiter (400)`: **`verified`** — recovers `testdata/trailer_as_hexstring.pdf`
+    (`731e6dbf…`, arbiter=`1`) and `testdata/trailer_unterminated.pdf` (`7c4227c1…`, arbiter=`1`).
+    `0` `samples/` files triggered.
+  - `Strict ablation`: **`verified`** — toggling `findCatalog` off changes exactly those 2
+    `testdata/` files (`1 → REFUSED`, arbiter `390/390 → 388/390`).
+- **Tests:** `TestXrefLocalRecovery`.
+- **Ablation hook:** Return `trailerErr` directly instead of calling `findCatalog` in
+  `internal/pdf/xref.go:openDocument`.
 
 #### `COMPAT-WARN-COUNT-DISAGREE` — Walked count overrides wrong/real/overflow root `/Count`
 

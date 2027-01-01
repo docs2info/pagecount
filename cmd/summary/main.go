@@ -1,3 +1,7 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package main
+
 // summary answers: is pagecount's page count right?
 //
 // There is no human-checked count for any file, so "right" is measured by agreement. cmd/compare
@@ -45,7 +49,6 @@
 //
 //	go run ./cmd/summary -refusals replication/refusals.tsv replication/compare.tsv
 //	go run ./cmd/summary -arbiter replication/arbiter-counts.tsv replication/test-compare.tsv
-package main
 
 import (
 	"flag"

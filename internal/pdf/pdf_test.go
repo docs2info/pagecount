@@ -1,3 +1,5 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package pdf
 
 // pdf_test.go builds the PDFs in testdata/ from Go generators and checks CountPages against each.
@@ -83,7 +85,7 @@ func TestCountPagesRefuses(t *testing.T) {
 		err string
 	}{
 		"encrypted": {classic(3, "<< /Size 6 /Root 1 0 R /Encrypt << /Filter /Standard >> >>").Bytes(),
-			"encrypted"},
+			"encrypted: missing or invalid /V or /R"},
 		"nostartxref": {good[:bytes.LastIndex(good, []byte("startxref"))], "no startxref"},
 		"empty":       {nil, "no startxref"},
 		"noroot":      {classic(3, "<< /Size 6 /Root 9 0 R >>").Bytes(), "unresolvable /Root"},

@@ -1,7 +1,9 @@
-// perf_test.go fails if CountPages gets slower or allocates more per page than the ceilings
-// below allow, so a regression in speed or memory fails `go test ./...` like a wrong count does.
+// Copyright © 2026 Peter Williams. All rights reserved.
 
 package pdf
+
+// perf_test.go fails if CountPages gets slower or allocates more per page than the ceilings
+// below allow, so a regression in speed or memory fails `go test ./...` like a wrong count does.
 
 import (
 	"runtime"

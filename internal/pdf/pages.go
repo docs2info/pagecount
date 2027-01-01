@@ -31,9 +31,10 @@ import (
 //
 // A page is a dictionary reached from the trailer /Root → /Pages, following /Kids, that isn't an
 // inner node; CountPages counts those leaves (see walk). It returns an error rather than a count
-// when the file is encrypted, has no startxref, has an unreadable or mismatched xref, /Root or
-// /Pages don't resolve to dictionaries, an object on the way doesn't parse, a /Page node has
-// /Kids, an inner node's /Kids isn't an array, or the root /Pages has no /Count.
+// when the file is encrypted with a non-empty password or unsupported scheme, has no startxref,
+// has an unreadable or mismatched xref, /Root or /Pages don't resolve to dictionaries, an object
+// on the way doesn't parse, a /Page node has /Kids, an inner node's /Kids isn't an array, or the
+// root /Pages has no /Count.
 func CountPages(b []byte) (int, []string, error) {
 	d, err := openDocument(b)
 	if err != nil {

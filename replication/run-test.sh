@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright © 2026 Peter Williams, 21 Boyle St, Ashburton 3147, Vic, Australia. All rights reserved.
+# Copyright © 2026 Peter Williams. All rights reserved.
 
 # run-test.sh runs the eight tools on the held-out test set twice and writes, in replication/:
 # test-compare.tsv and test-compare-2.tsv (one per run), test-summary.txt (cmd/summary on run 1),

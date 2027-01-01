@@ -1,8 +1,10 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package pdf
+
 // bench_test.go times CountPages on three.pdf, every damaged-case generator's output, and a
 // generated 10,000-page file. Run with `go test -bench . -benchmem ./internal/pdf`.
 // TestPerformanceCeiling (perf_test.go) holds the same inputs to fixed ceilings.
-
-package pdf
 
 import (
 	"fmt"

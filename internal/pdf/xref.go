@@ -28,6 +28,13 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+)
+
+const (
+	xrefSearchBack = 16 // max bytes before startxref to search for a shifted xref section
+	xrefSearchFwd  = 64 // max bytes after startxref to search for a shifted xref section
 )
 
 // xrefEntry locates one object (§7.5.4, §7.5.8.3).
@@ -45,7 +52,9 @@ type document struct {
 	cache   map[Ref]any // keyed by number and generation: a stale generation resolves to null
 	objstm  map[int]*objStream
 	loading map[int]bool // objects being parsed, to refuse self-referential /Length chains
-	decoded int          // bytes decoded from streams so far, against maxDecoded
+	decoded   int          // bytes decoded from streams so far, against maxDecoded
+	crypt     *cryptState  // non-nil when opened through a /Filter /Standard /Encrypt dictionary
+	xrefShift int          // byte shift applied when startxref landed near an xref section
 
 	warnings []string // damage counted through, in order; see warn
 }
@@ -63,8 +72,10 @@ func (d *document) warn(format string, args ...any) {
 
 // openDocument reads the cross-reference chain ending at the file's startxref: classic tables, xref
 // streams and hybrid /XRefStm, following /Prev. Newer sections win per object, so a free entry in
-// an update hides the older object. If startxref or a /Prev doesn't land on a readable xref
-// section, openDocument returns an error.
+// an update hides the older object. If startxref does not land on a readable xref section,
+// openDocument searches a small window around it (findNearbyXref). If a valid classic xref table
+// has a missing or non-dictionary trailer, openDocument falls back to the highest-numbered
+// /Type /Catalog object among the already-indexed in-use entries (findCatalog).
 func openDocument(b []byte) (*document, error) {
 	off, err := findStartxref(b)
 	if err != nil {
@@ -79,19 +90,44 @@ func openDocument(b []byte) (*document, error) {
 		loading: map[int]bool{},
 	}
 	seen := map[int]bool{}
+	var trailerErr error
+	trailerOff := -1
+	initial := true
 	for {
 		if seen[off] {
 			return nil, fmt.Errorf("xref /Prev loop at offset %d", off)
 		}
 		seen[off] = true
 		entries, trailer, err := d.readSection(off)
-		if err != nil {
+		if err != nil && len(entries) == 0 && initial {
+			if nearEntries, nearTrailer, nearOff, nearErr, ok := d.findNearbyXref(off); ok {
+				d.warn("startxref %d adjusted to offset %d", off, nearOff)
+				d.xrefShift = nearOff - off
+				off = nearOff
+				seen[off] = true
+				entries, trailer, err = nearEntries, nearTrailer, nearErr
+			}
+		} else if err != nil && len(entries) == 0 && d.xrefShift != 0 {
+			if shifted := off + d.xrefShift; !seen[shifted] {
+				if sEntries, sTrailer, sErr := d.readSection(shifted); sErr == nil || len(sEntries) > 0 {
+					off = shifted
+					seen[off] = true
+					entries, trailer, err = sEntries, sTrailer, sErr
+				}
+			}
+		}
+		initial = false
+		if err != nil && len(entries) == 0 {
 			return nil, fmt.Errorf("xref at offset %d: %w", off, err)
 		}
 		for n, e := range entries {
 			if _, ok := d.xref[n]; !ok {
 				d.xref[n] = e
 			}
+		}
+		if err != nil {
+			trailerErr, trailerOff = err, off
+			break
 		}
 		for k, v := range trailer {
 			if _, ok := d.trailer[k]; !ok {
@@ -104,10 +140,91 @@ func openDocument(b []byte) (*document, error) {
 		}
 		off = prev
 	}
-	if _, ok := d.trailer["Encrypt"]; ok {
-		return nil, errors.New("encrypted")
+	if trailerErr != nil {
+		if d.trailer["Root"] != nil {
+			return nil, fmt.Errorf("xref at offset %d: %w", trailerOff, trailerErr)
+		}
+		ref, ok := d.findCatalog()
+		if !ok {
+			return nil, fmt.Errorf("xref at offset %d: %w", trailerOff, trailerErr)
+		}
+		d.trailer["Root"] = ref
+		d.warn("trailer missing or invalid; using catalog %d %d R from xref", ref.Num, ref.Gen)
+	}
+	if err := initCrypt(&d, ""); err != nil {
+		return nil, err
 	}
 	return &d, nil
+}
+
+// findNearbyXref searches [off-xrefSearchBack, off+xrefSearchFwd] around off (excluding off) for a
+// classic "xref" keyword or /Type /XRef stream at a token boundary, ordered by distance from off.
+// It returns the parsed section, its offset, any trailer error (when entries were read), and true
+// on the first readable match.
+func (d *document) findNearbyXref(off int) (map[int]xrefEntry, Dict, int, error, bool) {
+	if off < 0 || off >= len(d.b) {
+		return nil, nil, 0, nil, false
+	}
+	try := func(p int) (map[int]xrefEntry, Dict, error, bool) {
+		if p < 0 || p >= len(d.b) || (p > 0 && isRegular(d.b[p-1])) {
+			return nil, nil, nil, false
+		}
+		isTable := bytes.HasPrefix(d.b[p:], []byte("xref")) &&
+			p+4 < len(d.b) && isSpace(d.b[p+4])
+		isStream := '0' <= d.b[p] && d.b[p] <= '9'
+		if !isTable && !isStream {
+			return nil, nil, nil, false
+		}
+		savedDecoded := d.decoded
+		entries, trailer, err := d.readSection(p)
+		if err == nil || len(entries) > 0 {
+			return entries, trailer, err, true
+		}
+		d.decoded = savedDecoded
+		return nil, nil, nil, false
+	}
+	for delta := 1; delta <= xrefSearchFwd; delta++ {
+		if entries, trailer, err, ok := try(off + delta); ok {
+			return entries, trailer, off + delta, err, true
+		}
+		if delta <= xrefSearchBack {
+			if entries, trailer, err, ok := try(off - delta); ok {
+				return entries, trailer, off - delta, err, true
+			}
+		}
+	}
+	return nil, nil, 0, nil, false
+}
+
+// findCatalog searches in-use entries in d.xref in descending object-number order and returns the
+// highest-numbered object whose dictionary has /Type /Catalog. Free entries are skipped.
+func (d *document) findCatalog() (Ref, bool) {
+	nums := slices.Sorted(maps.Keys(d.xref))
+	for i := len(nums) - 1; i >= 0; i-- {
+		n := nums[i]
+		e := d.xref[n]
+		if e.typ == 0 {
+			continue
+		}
+		gen := 0
+		if e.typ == 1 {
+			gen = e.b
+		}
+		ref := Ref{Num: n, Gen: gen}
+		o, err := d.object(ref)
+		if err != nil {
+			continue
+		}
+		dict, ok := o.(Dict)
+		if !ok {
+			continue
+		}
+		typ, err := d.resolve(dict["Type"])
+		if err == nil && typ == Name("Catalog") {
+			return ref, true
+		}
+	}
+	return Ref{}, false
 }
 
 // findStartxref returns the offset after the last "startxref" keyword, which §7.5.5 places in the
@@ -150,7 +267,8 @@ func (d *document) readSection(off int) (map[int]xrefEntry, Dict, error) {
 
 // readTable reads a classic xref table after its "xref" keyword (§7.5.4) and the trailer that
 // follows. In a hybrid file the trailer's /XRefStm adds entries the table lists as free or omits
-// (§7.5.8.4).
+// (§7.5.8.4). If at least one entry was read and the trailer is missing, unparseable, or not a
+// dictionary, readTable returns those entries together with the trailer error.
 func (d *document) readTable(l *lexer) (map[int]xrefEntry, Dict, error) {
 	entries := map[int]xrefEntry{}
 	for {
@@ -161,6 +279,9 @@ func (d *document) readTable(l *lexer) (map[int]xrefEntry, Dict, error) {
 		}
 		if t.kind == tokKeyword && t.s == "trailer" {
 			break
+		}
+		if len(entries) > 0 && (t.kind == tokEOF || (t.kind == tokKeyword && t.s == "startxref")) {
+			return entries, nil, errors.New("missing trailer")
 		}
 		l.pos = save
 		first, err := l.expectInt()
@@ -196,11 +317,11 @@ func (d *document) readTable(l *lexer) (map[int]xrefEntry, Dict, error) {
 	}
 	o, err := parseObject(l)
 	if err != nil {
-		return nil, nil, fmt.Errorf("trailer: %w", err)
+		return entries, nil, fmt.Errorf("trailer: %w", err)
 	}
 	trailer, ok := o.(Dict)
 	if !ok {
-		return nil, nil, errors.New("trailer is not a dictionary")
+		return entries, nil, errors.New("trailer is not a dictionary")
 	}
 	if xs, ok := asInt(trailer["XRefStm"]); ok {
 		more, _, err := d.readXRefStream(xs)
@@ -327,7 +448,10 @@ func (d *document) object(r Ref) (any, error) {
 		if e.b != r.Gen {
 			return nil, nil // the reference names a generation the xref no longer holds
 		}
-		if o, err = parseIndirect(d.b, e.a, r, d.length); err != nil {
+		if o, err = parseIndirect(d.b, e.a, r, d.length); err != nil && d.xrefShift != 0 {
+			o, err = parseIndirect(d.b, e.a+d.xrefShift, r, d.length)
+		}
+		if err != nil {
 			err = fmt.Errorf("object %d: %w", r.Num, err)
 		}
 	case 2:

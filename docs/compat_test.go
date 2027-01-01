@@ -1,4 +1,9 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package docs
+
+// compat_test.go keeps COMPATIBILITY.md, CompatRules, and internal/pdf in sync by checking rule
+// metadata, warning format strings, test names, and retired symbols against the parsed source AST.
 
 import (
 	"go/ast"

@@ -1,4 +1,9 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package main
+
+// nonet_test.go checks that the pagecount binary has no direct or transitive dependency on any net
+// package.
 
 import (
 	"os/exec"

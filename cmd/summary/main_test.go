@@ -1,4 +1,9 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package main
+
+// main_test.go checks summarize across per-tool counts, refusal and decision reporting, policy-vote
+// disagreement tables, and leave-out-tool scores with Wilson intervals and McNemar tests.
 
 import (
 	"strings"

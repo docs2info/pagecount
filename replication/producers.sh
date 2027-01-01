@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright © 2026 Peter Williams, 21 Boyle St, Ashburton 3147, Vic, Australia. All rights reserved.
+# Copyright © 2026 Peter Williams. All rights reserved.
 
 # producers.sh counts the producer families of the held-out test files that the arbiter counted
 # and pagecount did not refuse, so the per-file bound on pagecount's failure rate can be restated

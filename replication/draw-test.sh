@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright © 2026 Peter Williams, 21 Boyle St, Ashburton 3147, Vic, Australia. All rights reserved.
+# Copyright © 2026 Peter Williams. All rights reserved.
 
 # draw-test.sh draws the held-out test set from the PDF corpus git repo in CORPUS_DIR. It writes
 # replication/test.tsv, one SHA-256 per file under the header "sha256" (no paths: some corpus file

@@ -1,3 +1,7 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package pdf
+
 // damaged_cases_test.go gives CountPages damaged and edge-case PDFs, written by pagecount's
 // author. Most are three.pdf's structure with one part changed by variant. 04-cycle, for example,
 // replaces three.pdf's
@@ -7,8 +11,6 @@
 // with /Kids [6 0 R 5 0 R], where object 6's /Kids lead back to object 2: a cycle in the page tree
 // (ISO 32000-1 §7.7.3). Each entry in damagedCases states the count CountPages must return and
 // the warning it must give, or the error it must give.
-
-package pdf
 
 import (
 	"bytes"
@@ -92,7 +94,7 @@ var damagedCases = []struct {
 		"header holds 3 of /N 5 pairs"},
 	{"22-objstm-bad-first", func() []byte { return badObjStm(3, 10) }, 3, "",
 		"/First outside the data"},
-	{"23-startxref-off-by-3", startxrefOffBy3, 0, "xref at offset", ""},
+	{"23-startxref-off-by-3", startxrefOffBy3, 3, "", "startxref"},
 	{"24-two-eof", twoEOF, 0, "xref at offset", ""},
 	{"25-page-in-string", variant(func(o map[int]string) {
 		o[6] = "(3 0 obj << /Type /Page >> endobj)"
@@ -156,8 +158,9 @@ var damagedCases = []struct {
 		2, "", "kid 3 1 R (missing or free)"},
 	{"43-stale-gen-before", variant(func(o map[int]string) { o[2] = pagesNode("3 1 R 3 0 R", 2) }),
 		2, "", "kid 3 1 R (missing or free)"},
-	// With damaged xref refused cleanly, an unreadable startxref returns an error.
-	{"45-xref-revived-deleted", xrefRevivedDeleted, 0, "xref at offset", ""},
+	// Local startxref recovery finds the update's xref 3 bytes ahead and preserves its free entry
+	// for object 3 (not revived): the missing kid is counted with the non-dict kid warning.
+	{"45-xref-revived-deleted", xrefRevivedDeleted, 3, "", "kid 3 0 R (missing or free)"},
 	// A missing /Kids is not an array, so it is refused (35-kids-not-array's rule); pages 3–5
 	// stay in the file, unreferenced, and are not counted.
 	{"46-kids-missing", variant(func(o map[int]string) {

@@ -1,4 +1,10 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package main
+
+// main_test.go tests output classification, helper functions, list reading, tool discovery, version
+// file writing, and runAll TSV round-tripping and duplicate rejection without running external PDF
+// tools.
 
 import (
 	"bytes"

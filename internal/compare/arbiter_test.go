@@ -1,4 +1,4 @@
-// Copyright © 2026 Peter Williams, 21 Boyle St, Ashburton 3147, Vic, Australia. All rights reserved.
+// Copyright © 2026 Peter Williams. All rights reserved.
 
 package compare
 

@@ -1,3 +1,5 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package pdf
 
 // objstm.go reads object streams (ISO 32000-1 §7.5.7): one stream that holds several objects,
@@ -72,6 +74,20 @@ func (d *document) loadObjStm(stm int) (*objStream, error) {
 	st, ok := o.(Stream)
 	if !ok || st.Dict["Type"] != Name("ObjStm") {
 		return nil, errors.New("not a /Type /ObjStm stream")
+	}
+	if d.crypt != nil {
+		method, s2, err := d.crypt.streamDecryptor(d, st)
+		if err != nil {
+			return nil, err
+		}
+		if method != cryptIdentity {
+			raw, err := d.crypt.decryptStream(s2.Raw, stm, 0, method)
+			if err != nil {
+				return nil, err
+			}
+			s2.Raw = raw
+		}
+		st = s2
 	}
 	data, err := d.decode(st)
 	if err != nil {
