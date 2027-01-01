@@ -46,3 +46,41 @@ recap/497342909.pdf  10      10:6 REFUSED:1  none
 recap/497342932.pdf  10      10:6 REFUSED:1  none
 recap/498393939.pdf  2       2:6 REFUSED:1   none
 0 files differ from refusals.tsv, 3 undecided files with disagreement
+
+6. Scores against the vote (right: equal to the vote; k/n rate [95% Wilson interval])
+group recap: 200 files
+  pagecount vs vote of the other 7       200/200 100.0% [98.1%, 100.0%]
+  baseline: always refuse                0/200 0.0% [0.0%, 1.9%]
+  baseline: always 1 (most common vote)  54/200 27.0% [21.3%, 33.5%]
+  paired, vote without both  pagecount                       tool                            only pagecount  only tool  McNemar p  verdict
+  pdfinfo                    200/200 100.0% [98.1%, 100.0%]  200/200 100.0% [98.1%, 100.0%]  0               0          1          within noise
+  mutool                     200/200 100.0% [98.1%, 100.0%]  199/200 99.5% [97.2%, 99.9%]    1               0          1          within noise
+  qpdf                       200/200 100.0% [98.1%, 100.0%]  200/200 100.0% [98.1%, 100.0%]  0               0          1          within noise
+  pdfcpu                     200/200 100.0% [98.1%, 100.0%]  198/200 99.0% [96.4%, 99.7%]    2               0          0.5        within noise
+  gs                         200/200 100.0% [98.1%, 100.0%]  200/200 100.0% [98.1%, 100.0%]  0               0          1          within noise
+  pdf.js                     200/200 100.0% [98.1%, 100.0%]  200/200 100.0% [98.1%, 100.0%]  0               0          1          within noise
+  pdfium                     200/200 100.0% [98.1%, 100.0%]  200/200 100.0% [98.1%, 100.0%]  0               0          1          within noise
+group damaged: 45 files
+  pagecount vs vote of the other 7       45/45 100.0% [92.1%, 100.0%]
+  baseline: always refuse                6/45 13.3% [6.3%, 26.2%]
+  baseline: always 3 (most common vote)  33/45 73.3% [59.0%, 84.0%]
+  paired, vote without both  pagecount                   tool                        only pagecount  only tool  McNemar p  verdict
+  pdfinfo                    44/45 97.8% [88.4%, 99.6%]  36/45 80.0% [66.2%, 89.1%]  8               0          0.00781    pagecount beats pdfinfo
+  mutool                     44/45 97.8% [88.4%, 99.6%]  38/45 84.4% [71.2%, 92.3%]  6               0          0.0313     pagecount beats mutool
+  qpdf                       44/45 97.8% [88.4%, 99.6%]  34/45 75.6% [61.3%, 85.8%]  10              0          0.00195    pagecount beats qpdf
+  pdfcpu                     39/45 86.7% [73.8%, 93.7%]  23/45 51.1% [37.0%, 65.0%]  16              0          3.05e-05   pagecount beats pdfcpu
+  gs                         39/45 86.7% [73.8%, 93.7%]  36/45 80.0% [66.2%, 89.1%]  3               0          0.25       within noise
+  pdf.js                     42/45 93.3% [82.1%, 97.7%]  34/45 75.6% [61.3%, 85.8%]  8               0          0.00781    pagecount beats pdf.js
+  pdfium                     41/45 91.1% [79.3%, 96.5%]  37/45 82.2% [68.7%, 90.7%]  4               0          0.125      within noise
+group all: 245 files
+  pagecount vs vote of the other 7       245/245 100.0% [98.5%, 100.0%]
+  baseline: always refuse                6/245 2.4% [1.1%, 5.2%]
+  baseline: always 1 (most common vote)  58/245 23.7% [18.8%, 29.4%]
+  paired, vote without both  pagecount                     tool                          only pagecount  only tool  McNemar p  verdict
+  pdfinfo                    244/245 99.6% [97.7%, 99.9%]  236/245 96.3% [93.2%, 98.1%]  8               0          0.00781    pagecount beats pdfinfo
+  mutool                     244/245 99.6% [97.7%, 99.9%]  237/245 96.7% [93.7%, 98.3%]  7               0          0.0156     pagecount beats mutool
+  qpdf                       244/245 99.6% [97.7%, 99.9%]  234/245 95.5% [92.1%, 97.5%]  10              0          0.00195    pagecount beats qpdf
+  pdfcpu                     239/245 97.6% [94.8%, 98.9%]  221/245 90.2% [85.8%, 93.3%]  18              0          7.63e-06   pagecount beats pdfcpu
+  gs                         239/245 97.6% [94.8%, 98.9%]  236/245 96.3% [93.2%, 98.1%]  3               0          0.25       within noise
+  pdf.js                     242/245 98.8% [96.5%, 99.6%]  234/245 95.5% [92.1%, 97.5%]  8               0          0.00781    pagecount beats pdf.js
+  pdfium                     241/245 98.4% [95.9%, 99.4%]  237/245 96.7% [93.7%, 98.3%]  4               0          0.125      within noise

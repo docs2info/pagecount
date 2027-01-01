@@ -1,0 +1,8 @@
+gs	0
+mutool	0
+pagecount	0
+pdf.js	0
+pdfcpu	0
+pdfinfo	0
+pdfium	0
+qpdf	0

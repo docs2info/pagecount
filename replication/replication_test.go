@@ -1,6 +1,8 @@
 package replication
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"slices"
@@ -20,6 +22,36 @@ func TestToolsTxt(t *testing.T) {
 	got := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
 	if !slices.Equal(got, compare.ToolNames) {
 		t.Errorf("tools.txt %q, compare.ToolNames %q", got, compare.ToolNames)
+	}
+}
+
+// TestArbiterCounts checks arbiter-counts.tsv is byte-identical to the file copied from the
+// arbiter, by its SHA-256, and names exactly the files in test.tsv.
+func TestArbiterCounts(t *testing.T) {
+	b, err := os.ReadFile("arbiter-counts.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "5cb85c424593bc6bd2efc973b04ca78e5e4f6ec5a07b4b480c36998c41b700b7"
+	if sum := sha256.Sum256(b); hex.EncodeToString(sum[:]) != want {
+		t.Errorf("arbiter-counts.tsv: SHA-256 %x, want %s", sum, want)
+	}
+	a, err := compare.ReadArbiter(strings.NewReader(string(b)))
+	if err != nil {
+		t.Fatalf("arbiter-counts.tsv: %v", err)
+	}
+	tb, err := os.ReadFile("test.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := strings.Split(strings.TrimSuffix(string(tb), "\n"), "\n")[1:]
+	if len(files) != len(a) {
+		t.Errorf("arbiter-counts.tsv: %d files, test.tsv %d", len(a), len(files))
+	}
+	for _, f := range files {
+		if _, ok := a[f]; !ok {
+			t.Errorf("arbiter-counts.tsv: no row for %s", f)
+		}
 	}
 }
 

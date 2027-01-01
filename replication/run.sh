@@ -1,6 +1,5 @@
 #!/bin/sh
-# Rebuilds versions.txt, compare.tsv and summary.txt in replication/ from scratch, and copies
-# compare.tsv and summary.txt to history/compare-DATE.tsv and history/summary-DATE.txt.
+# Rebuilds versions.txt, compare.tsv and summary.txt in replication/ from scratch.
 #
 #   RECAP_DIR=DIR replication/run.sh
 #
@@ -46,7 +45,7 @@ tail -n +2 "$rep/files.csv" | cut -d, -f1,2 | awk -F, '{print $2 "  " $1}' >"$wo
 tail -n +2 "$rep/files.csv" | cut -d, -f1 >"$work/files.txt"
 (cd "$work" && $sha -c --quiet sums)
 
-(cd "$repo" && go test -count=1 -run TestReferenceTools -v ./cmd/compare >&2)
+(cd "$repo" && go test -tags tools -count=1 -run TestReferenceTools -v ./cmd/compare >&2)
 (
 	cd "$work"
 	bin/compare -pagecount bin/pagecount -pagecount-version "$rev" \
@@ -54,7 +53,4 @@ tail -n +2 "$rep/files.csv" | cut -d, -f1 >"$work/files.txt"
 )
 "$work/bin/summary" -refusals "$rep/refusals.tsv" "$rep/compare.tsv" |
 	awk -v date="$date" 'NR == 1 { print; print "run\t" date; next } 1' >"$rep/summary.txt"
-mkdir -p "$rep/history"
-cp "$rep/compare.tsv" "$rep/history/compare-$date.tsv"
-cp "$rep/summary.txt" "$rep/history/summary-$date.txt"
-echo "wrote $rep/compare.tsv, $rep/summary.txt, $rep/versions.txt; copied to $rep/history/" >&2
+echo "wrote $rep/compare.tsv, $rep/summary.txt, $rep/versions.txt" >&2

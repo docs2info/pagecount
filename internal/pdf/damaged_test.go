@@ -1,11 +1,10 @@
-// damaged_test.go tests each rule of the README's "Damaged files: a choice" on its own: xref
-// rebuild by scan, the root /Count, page tree damage and object stream headers.
+// damaged_test.go tests damaged-file handling on its own: damaged xref refusal, the root /Count,
+// page tree damage and object stream headers.
 // damaged_cases_test.go covers the replication files; these cases pin each rule's edges.
 
 package pdf
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -42,54 +41,18 @@ func runDamaged(t *testing.T, cases []damagedCase) {
 	}
 }
 
-// TestRebuildXref: rule 1, the xref is rebuilt by scanning for "N G obj" when an offset doesn't
-// hold the object it names or startxref or /Prev doesn't land on an xref section.
-func TestRebuildXref(t *testing.T) {
+// TestDamagedXref: an unreadable startxref or /Prev is refused cleanly rather than rebuilt.
+func TestDamagedXref(t *testing.T) {
 	good := classicPDF(baseObjs(), "")
-	update := func() *pdfWriter { // the base, then an update that drops page 5 from /Pages
-		w := classicW(baseObjs(), "")
-		prev := w.lastXref
-		w.obj(2, pagesNode("3 0 R 4 0 R", 2))
-		w.table([]xrow{{2, w.off[2], 0}}, fmt.Sprintf("<< /Size 6 /Root 1 0 R /Prev %d >>", prev))
-		return w
-	}
 	prevW := classicW(baseObjs(), "")
 	prevW.obj(2, pagesNode("3 0 R 4 0 R", 2))
 	prevW.table([]xrow{{2, prevW.off[2], 0}}, "<< /Size 6 /Root 1 0 R /Prev 5 >>")
 
-	inStream := variant(func(o map[int]string) {
-		o[6] = "<< /Length 32 >>\nstream\n3 0 obj << /Type /Catalog >> endobj\nendstream"
-	})()
-	inStreamBroken := setStartxref(inStream, 1)
-
-	noRoot := setStartxref([]byte(strings.Replace(string(good), "/Root 1 0 R", "", 1)), 1)
-
-	objstm := func() []byte { // pages in an object stream, indexed by an xref stream only
-		w := newPDF("1.5")
-		o := baseObjs()
-		w.obj(1, o[1])
-		w.obj(2, o[2])
-		data, first := objStm([]int{3, 4, 5}, []string{page, page, page})
-		w.stream(6, fmt.Sprintf("/Type /ObjStm /N 3 /First %d /Filter /FlateDecode", first),
-			deflate(data))
-		xs := w.Len()
-		rows := [][3]int{{0, 0, 65535}, {1, w.off[1], 0}, {1, w.off[2], 0}, {2, 6, 0}, {2, 6, 1},
-			{2, 6, 2}, {1, w.off[6], 0}, {1, xs, 0}}
-		w.xrefStream(7, "/Size 8 /Root 1 0 R", rows)
-		return w.Bytes()
-	}()
-
 	runDamaged(t, []damagedCase{
 		{"intact", good, 3, "", ""},
-		{"startxref past end", setStartxref(good, len(good)+100), 3, "", "xref rebuilt by scan"},
-		{"bad /Prev", prevW.Bytes(), 2, "", "xref rebuilt by scan"},
-		{"last header wins", setStartxref(update().Bytes(), 1), 2, "", "xref rebuilt by scan"},
-		{"header in stream ignored", inStreamBroken, 3, "", "xref rebuilt by scan"},
-		{"catalog found without /Root", noRoot, 3, "", "xref rebuilt by scan"},
-		{"object stream contents", setStartxref(objstm, 1), 3, "", "xref rebuilt by scan"},
-		{"encrypted after rebuild", setStartxref(classicPDF(baseObjs(), " /Encrypt << >>"), 1), 0,
-			"encrypted", ""},
-		{"nothing to rebuild from", []byte("%PDF-1.4\nstartxref\n1\n%%EOF\n"), 0, "no /Root", ""},
+		{"startxref past end", setStartxref(good, len(good)+100), 0, "offset outside file", ""},
+		{"bad /Prev", prevW.Bytes(), 0, "xref at offset", ""},
+		{"bad startxref", []byte("%PDF-1.4\nstartxref\n1\n%%EOF\n"), 0, "xref at offset", ""},
 		{"no startxref still refused", good[:strings.LastIndex(string(good), "startxref")], 0,
 			"no startxref", ""},
 	})

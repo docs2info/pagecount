@@ -1,5 +1,8 @@
-// pagecount: prints the page count of a PDF. Reads one file, sends nothing anywhere.
+// Copyright © 2026 Peter Williams. All rights reserved.
+
 package main
+
+// pagecount: prints the page count of a PDF. Reads one file, sends nothing anywhere.
 
 import (
 	"fmt"

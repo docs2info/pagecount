@@ -1,3 +1,5 @@
+package pdf
+
 // pdf_test.go builds the PDFs in testdata/ from Go generators and checks CountPages against each.
 // The generators write the same syntax as three.pdf, for example pagesNode returns
 //
@@ -7,8 +9,6 @@
 // ISO 32000-1 §7.5 lets a file store its index: classic writes a classic xref table (§7.5.4),
 // incrementalPDF an appended update (§7.5.6), objstmPDF an object stream and xref stream (§7.5.7,
 // §7.5.8), hybridPDF a table plus xref stream (§7.5.8.4).
-
-package pdf
 
 import (
 	"bytes"
@@ -199,7 +199,8 @@ func (w *pdfWriter) table(rows []xrow, trailer string) {
 	fmt.Fprintf(w, "trailer\n%s\nstartxref\n%d\n%%%%EOF\n", trailer, w.lastXref)
 }
 
-// classic is fixture (a): catalog 1, pages 2, pages 3–5, classic xref. count sets /Count.
+// classic returns a three-page PDF 1.4 file: catalog 1, pages node 2, pages 3–5 and a classic xref
+// table. count sets /Count and trailer is the trailer dictionary, written verbatim.
 func classic(count int, trailer string) *pdfWriter {
 	w := newPDF("1.4")
 	w.obj(1, catalog)
@@ -213,7 +214,7 @@ func classic(count int, trailer string) *pdfWriter {
 	return w
 }
 
-// incrementalPDF is fixture (c): (a) plus an update that drops page 5 from /Kids and frees it.
+// incrementalPDF returns the classic file plus an update that drops page 5 from /Kids and frees it.
 // Object 5's stale /Type /Page body stays in the file.
 func incrementalPDF() []byte {
 	w := classic(3, "<< /Size 6 /Root 1 0 R >>")
@@ -280,8 +281,8 @@ func pngRows(raw []byte, cols int) []byte {
 	return out
 }
 
-// objstmPDF is fixture (b): (a)'s objects 1–5 in object stream 6, indexed by xref stream 7 with
-// FlateDecode and /Predictor 12.
+// objstmPDF returns a PDF 1.5 file with the same objects 1–5 as classic, held in object stream 6
+// and indexed by xref stream 7 with FlateDecode and /Predictor 12.
 func objstmPDF() []byte {
 	w := newPDF("1.5")
 	data, first := objStm([]int{1, 2, 3, 4, 5}, []string{catalog, pagesNode("3 0 R 4 0 R 5 0 R", 3),

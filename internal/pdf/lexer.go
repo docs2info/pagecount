@@ -1,3 +1,7 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package pdf
+
 // lexer.go splits PDF bytes into tokens, the smallest units of PDF syntax (ISO 32000-1 §7.2). The
 // body of a PDF is text such as this, from three.pdf:
 //
@@ -10,8 +14,6 @@
 // whitespace (isSpace) or by delimiter characters such as ( ) < > [ ] / % (isDelim); % starts a
 // comment, which skipSpace skips. lexer.name decodes names such as /Type, lexer.literal and
 // lexer.hex decode strings. object.go assembles tokens into objects.
-
-package pdf
 
 import (
 	"fmt"
@@ -33,6 +35,7 @@ const (
 	tokDictClose          // >>
 )
 
+// token represents one PDF token with its kind, value and position.
 type token struct {
 	kind  tokKind
 	s     string  // name, keyword or string bytes
@@ -41,13 +44,13 @@ type token struct {
 	pos   int     // offset of the token's first byte
 }
 
-// lexer splits b into PDF tokens starting at pos. Comments are skipped as whitespace.
+// lexer splits `b` into PDF tokens starting at `pos`. Comments are skipped as whitespace.
 type lexer struct {
 	b   []byte
 	pos int
 }
 
-// isSpace reports whether c is PDF whitespace (§7.2.2, Table 1).
+// isSpace reports whether `c` is PDF whitespace (§7.2.2, Table 1).
 func isSpace(c byte) bool {
 	switch c {
 	case 0, '\t', '\n', '\f', '\r', ' ':
@@ -56,7 +59,7 @@ func isSpace(c byte) bool {
 	return false
 }
 
-// isDelim reports whether c is a PDF delimiter (§7.2.2, Table 2).
+// isDelim reports whether `c` is a PDF delimiter (§7.2.2, Table 2).
 func isDelim(c byte) bool {
 	switch c {
 	case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%':
@@ -256,6 +259,8 @@ func (l *lexer) hex(start int) (token, error) {
 	return token{}, fmt.Errorf("offset %d: unterminated hex string", start)
 }
 
+// unhex converts a hex digit character `c` to its integer value, or returns -1 if `c` is not a hex
+// digit.
 func unhex(c byte) int {
 	switch {
 	case '0' <= c && c <= '9':

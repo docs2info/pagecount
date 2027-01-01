@@ -126,3 +126,39 @@ func TestPolicyVoteSection(t *testing.T) {
 		t.Errorf("c.pdf tie → REFUSED matches its decision, but listed:\n%s", got)
 	}
 }
+
+// TestScores checks section 6 on the four-file table: votes a REFUSED (tie), b 2, c REFUSED (tie),
+// d REFUSED (ERROR is not a vote), so pagecount is right on c and d only.
+func TestScores(t *testing.T) {
+	got, err := summary(t, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"group .: 4 files\n",
+		"pagecount vs vote of the other 2",
+		"2/4 50.0% [15.0%, 85.0%]\n",
+		"baseline: always refuse",
+		"3/4 75.0% [30.1%, 95.4%]\n",
+		"baseline: always 2 (most common vote)",
+		"1/4 25.0% [4.6%, 69.9%]\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in\n%s", want, got)
+		}
+	}
+	// Without pagecount and pdfinfo the vote is gs alone: a 4, b 2, c 5, d REFUSED. pagecount is
+	// right on d, pdfinfo on b and d.
+	for _, l := range strings.Split(got, "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 || f[0] != "pdfinfo" || len(f) < 12 {
+			continue
+		}
+		if f[1] != "1/4" || f[5] != "2/4" || f[9] != "0" || f[10] != "1" || f[11] != "1" ||
+			strings.Join(f[12:], " ") != "within noise" {
+			t.Errorf("pdfinfo paired row %q", l)
+		}
+		return
+	}
+	t.Errorf("no pdfinfo paired row in\n%s", got)
+}

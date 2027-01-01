@@ -1,3 +1,5 @@
+package pdf
+
 // objstm.go reads object streams (ISO 32000-1 §7.5.7): one stream that holds several objects,
 // compressed together. three.pdf has none; the testdata fixture objstm.pdf keeps its five
 // objects in one:
@@ -12,8 +14,6 @@
 // themselves from byte /First on. decode undoes /FlateDecode (zlib) and its predictors
 // (§7.4.4, unpredict); loadObjStm reads the pairs into an objStream; fromObjStm parses one object
 // out of it. readXRefStream uses decode for xref streams too.
-
-package pdf
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ type objStream struct {
 	offs  []int // object offset at each index, relative to first
 }
 
-// fromObjStm returns object num, stored at index idx of object stream stm.
+// fromObjStm returns object `num`, stored at index `idx` of object stream `stm`.
 func (d *document) fromObjStm(stm, idx, num int) (any, error) {
 	s, ok := d.objstm[stm]
 	if !ok {
@@ -45,7 +45,7 @@ func (d *document) fromObjStm(stm, idx, num int) (any, error) {
 		}
 		d.objstm[stm] = s
 	}
-	if idx < 0 || idx >= len(s.nums) {
+	if !(0 <= idx && idx < len(s.nums)) {
 		return nil, fmt.Errorf("object stream %d has no index %d", stm, idx)
 	}
 	if s.nums[idx] != num {
@@ -63,6 +63,7 @@ func (d *document) fromObjStm(stm, idx, num int) (any, error) {
 	return o, nil
 }
 
+// loadObjStm reads and parses the object stream `stm` into an objStream.
 func (d *document) loadObjStm(stm int) (*objStream, error) {
 	o, err := d.object(Ref{Num: stm})
 	if err != nil {
@@ -92,11 +93,11 @@ func (d *document) loadObjStm(stm int) (*objStream, error) {
 	// pair of integers; a /First outside the data is taken to be where the pairs end.
 	first, ok := asInt(fv)
 	badFirst := !ok || first < 0 || first > len(data)
-	l := &lexer{b: data}
+	l := lexer{b: data}
 	if !badFirst {
 		l.b = data[:first]
 	}
-	s := &objStream{data: data, first: first}
+	s := objStream{data: data, first: first}
 	for range n {
 		save := l.pos
 		num, err1 := l.expectInt()
@@ -116,7 +117,7 @@ func (d *document) loadObjStm(stm int) (*objStream, error) {
 		d.warn("object stream %d: /First outside the data; objects taken to start after the header",
 			stm)
 	}
-	return s, nil
+	return &s, nil
 }
 
 // decode decodes s and charges its output to the document's budget, which object streams draw on

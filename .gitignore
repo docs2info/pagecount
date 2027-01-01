@@ -44,3 +44,6 @@ CLAUDE.md
 
 # pdf.js for cmd/compare, written by npm install in replication/
 replication/node_modules/
+
+# Local paths of the held-out files, written by replication/draw-test.sh
+replication/test-paths.tsv

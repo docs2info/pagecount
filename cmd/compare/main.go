@@ -1,3 +1,7 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package main
+
 // compare runs eight PDF tools on each file in a list and writes one row per file and tool, the
 // rows of replication/compare.tsv, under the header
 //
@@ -18,7 +22,6 @@
 //	    [-versions versions.txt] [-timeout 1m] FILELIST
 //
 // FILELIST holds one path per line.
-package main
 
 import (
 	"bufio"

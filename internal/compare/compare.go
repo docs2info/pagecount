@@ -1,5 +1,9 @@
-// Package compare reads the page count each of eight tools reports for each PDF in a set and
-// works out which count the tools, taken together, say is right.
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package compare
+
+// Package compare reads the page count each of eight tools reports for each PDF in a set and works
+// out which count the tools, taken together, say is right.
 //
 // Table holds one result per (file, tool). A result is a page count ("3"), Refused (the tool
 // declined with a documented error) or Failed (the tool crashed, timed out or printed no count).
@@ -12,13 +16,13 @@
 // Decision is what pagecount is meant to return for one file, "count N" or "refuse", with the
 // reason. ReadDecisions fills a map from tab-separated text with the header file, decision, reason.
 // A Decision is correct when it equals the Vote for that file.
-package compare
 
 import (
 	"bufio"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -194,9 +198,15 @@ func IsCount(s string) bool {
 // fields ordered by votes descending, then counts ascending, then Refused, and the number of
 // distinct values.
 func (t *Table) Vote(file string) (policy, votes string, distinct int) {
+	return t.VoteWithout(file, self)
+}
+
+// VoteWithout is Vote with every tool in exclude left out of the tally instead of pagecount
+// alone.
+func (t *Table) VoteWithout(file string, exclude ...string) (policy, votes string, distinct int) {
 	tally := map[string]int{}
 	for tool, r := range t.Results[file] {
-		if tool != self && r != Failed {
+		if r != Failed && !slices.Contains(exclude, tool) {
 			tally[r]++
 		}
 	}

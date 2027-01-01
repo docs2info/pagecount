@@ -1,0 +1,35 @@
+7. Scores against the arbiter (right: equal to the arbiter's count; k/n rate [95% Wilson interval])
+arbiter: 390 files
+  tool       arbiter                         vote of the other 7           only pagecount  only tool  McNemar p  verdict
+  pagecount  380/390 97.4% [95.3%, 98.6%]    378/390 96.9% [94.7%, 98.2%]  -               -          -          -
+  pdfinfo    388/390 99.5% [98.1%, 99.9%]    388/390 99.5% [98.1%, 99.9%]  2               10         0.0386     pdfinfo beats pagecount
+  mutool     387/390 99.2% [97.8%, 99.7%]    387/390 99.2% [97.8%, 99.7%]  3               10         0.0923     within noise
+  qpdf       389/390 99.7% [98.6%, 100.0%]   388/390 99.5% [98.1%, 99.9%]  1               10         0.0117     qpdf beats pagecount
+  pdfcpu     383/390 98.2% [96.3%, 99.1%]    384/390 98.5% [96.7%, 99.3%]  7               10         0.629      within noise
+  gs         390/390 100.0% [99.0%, 100.0%]  388/390 99.5% [98.1%, 99.9%]  0               10         0.00195    gs beats pagecount
+  pdf.js     388/390 99.5% [98.1%, 99.9%]    387/390 99.2% [97.8%, 99.7%]  2               10         0.0386     pdf.js beats pagecount
+  pdfium     387/390 99.2% [97.8%, 99.7%]    387/390 99.2% [97.8%, 99.7%]  3               10         0.0923     within noise
+arbiter + test123 (encrypted files counted with that password): 397 files
+  tool       arbiter                       vote of the other 7           only pagecount  only tool  McNemar p  verdict
+  pagecount  380/397 95.7% [93.2%, 97.3%]  385/397 97.0% [94.8%, 98.3%]  -               -          -          -
+  pdfinfo    388/397 97.7% [95.7%, 98.8%]  395/397 99.5% [98.2%, 99.9%]  2               10         0.0386     pdfinfo beats pagecount
+  mutool     387/397 97.5% [95.4%, 98.6%]  394/397 99.2% [97.8%, 99.7%]  3               10         0.0923     within noise
+  qpdf       389/397 98.0% [96.1%, 99.0%]  395/397 99.5% [98.2%, 99.9%]  1               10         0.0117     qpdf beats pagecount
+  pdfcpu     383/397 96.5% [94.2%, 97.9%]  391/397 98.5% [96.7%, 99.3%]  7               10         0.629      within noise
+  gs         390/397 98.2% [96.4%, 99.1%]  395/397 99.5% [98.2%, 99.9%]  0               10         0.00195    gs beats pagecount
+  pdf.js     388/397 97.7% [95.7%, 98.8%]  394/397 99.2% [97.8%, 99.7%]  2               10         0.0386     pdf.js beats pagecount
+  pdfium     387/397 97.5% [95.4%, 98.6%]  394/397 99.2% [97.8%, 99.7%]  3               10         0.0923     within noise
+arbiter and vote differ on counted files: 2
+test/07a799be683ea9e7c6b38ad175f0c2baf11126d5f2202f69a10da7805c9e8cfc.pdf	pagecount=1	pdfinfo=3	mutool=REFUSED	qpdf=3	pdfcpu=REFUSED	gs=1	pdf.js=1	pdfium=3	arbiter=1	vote=3	root /Count is 3; object scan walk gives 1
+test/731e6dbf0ae78ce07193af43b7e00ebd1c7f3ed1120c7e0f3f555b25f21f02c2.pdf	pagecount=1	pdfinfo=REFUSED	mutool=1	qpdf=1	pdfcpu=REFUSED	gs=1	pdf.js=REFUSED	pdfium=REFUSED	arbiter=1	vote=REFUSED	xref unusable: trailer is not a dictionary
+arbiter unknown, not scored: 10
+test/1975b26bb65b7db4b2326367e522603af49bb017c857809321153abeab15cf5b.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty
+test/1ad0435f05931f6046129ac8c6fac8c22b8163675f20bd2d3407236b4ff1baec.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	xref: catalog has no /Pages; scan: catalog has no /Pages
+test/496dfc5a4986c2c45c64c332fae53dea4861341f1ec9a5647c577cbbd87f4317.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/4d0fa32c3e7d05402034b970d5ca8b1dc860fc7ce69dd10c88539216594a6806.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/5233982bddd7fe77749ec6fd7b5fa4ddd79ac402dc2ca12053187ecbfdb2c241.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/757d09b3848551528db51c28d724557d19729fb493f23888467af391b0316ae4.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/75bd0033a2ddbb6933cc665a74f543f90fabbf14e76193412d54c08837ee2d17.pdf	pagecount=149	pdfinfo=149	mutool=149	qpdf=149	pdfcpu=149	gs=149	pdf.js=149	pdfium=149	vote=149	dangling page-tree kids: walk with them as null gives 147, root /Count is 149, 2 kids name no object (null, skipped); xref: no "N G obj" at offset 66995; scan: object 46 not in index
+test/81c6cb83c4f01c729eba28afcbdcb2e23e3bf577f620bda19a7c1c799f94bf4e.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/aa5bc38dcaa0107be70a67e0b421d6fbe2f642f9a9a9cacd5432089b00579cb0.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1
+test/b8cc39969e0bd28a1f78ad7b18f3933d6d7893d052ef5dfaeddff1f46cb1f634.pdf	pagecount=REFUSED	pdfinfo=REFUSED	mutool=REFUSED	qpdf=REFUSED	pdfcpu=REFUSED	gs=REFUSED	pdf.js=REFUSED	pdfium=REFUSED	vote=REFUSED	encrypted: user password is not empty; with user password "test123" the xref walk gives 1

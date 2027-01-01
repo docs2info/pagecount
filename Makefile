@@ -8,7 +8,12 @@ STAGE  := $(DIST)/stage
 # sha256sum is GNU coreutils; macOS ships shasum instead.
 SHA256 := $(if $(shell command -v sha256sum 2>/dev/null),sha256sum,shasum -a 256)
 
-.PHONY: release-local
+.PHONY: check release-local
+check:
+	go test -count=1 ./...
+	go test -tags tools -c ./cmd/compare && rm -f compare.test
+	go vet ./...
+
 release-local:
 	mkdir -p $(STAGE)
 	rm -f $(DIST)/pagecount_* $(DIST)/checksums.txt

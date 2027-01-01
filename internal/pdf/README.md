@@ -48,7 +48,7 @@ hosts a free copy:
 | 7.5.8.3 | `document.readXRefStream`, `xrefEntry` | Cross-Reference Stream Data |
 | 7.5.8.4 | `document.readTable` (`/XRefStm`) | Compatibility with Applications That Do Not Support Compressed Reference Streams |
 | 7.7.2 | `CountPages` | Document Catalog |
-| 7.7.3 | `document.walk`, `document.node` | Page Tree |
+| 7.7.3 | `document.count`, `document.walk` | Page Tree |
 
 ## Dependencies
 

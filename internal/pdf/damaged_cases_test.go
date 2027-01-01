@@ -25,8 +25,8 @@ import (
 // Each is a variant of the 3-page classic-xref base (catalog 1, /Pages 2, pages 3–5) unless its
 // generator says otherwise. want is the count CountPages must return; err, if set, a substring its
 // error must hold; warn, if set, a substring one of its warnings must hold, and if not, it must
-// give no warnings. The damaged-file rules (README "Damaged files: a choice") have their own tests
-// in damaged_test.go.
+// give no warnings. The compatibility rules (COMPATIBILITY.md) have their own tests in
+// damaged_test.go.
 var damagedCases = []struct {
 	name string
 	gen  func() []byte
@@ -78,9 +78,9 @@ var damagedCases = []struct {
 		o[6], o[7], o[8], o[9] = "/Pages", "[3 0 R 4 0 R 5 0 R]", "3", "/Page"
 	}), 3, "", ""},
 	// RULE: an xref offset that doesn't hold the object it names, or a startxref that doesn't land
-	// on an xref section, rebuilds the xref by scanning for object headers.
-	{"13-xref-wrong-offset", xrefWrongOffset, 3, "", "xref rebuilt by scan"},
-	{"14-xref-wrong-gen", xrefWrongGen, 3, "", "xref rebuilt by scan"},
+	// on an xref section, is refused cleanly.
+	{"13-xref-wrong-offset", xrefWrongOffset, 0, "object number mismatch", ""},
+	{"14-xref-wrong-gen", xrefWrongGen, 0, "object generation mismatch", ""},
 	{"15-hybrid-xrefstm", hybridPDF, 3, "", ""},
 	{"16-xref-index-gaps", xrefIndexGaps, 3, "", ""},
 	{"17-double-definition", doubleDefinition, 3, "", ""},
@@ -92,8 +92,8 @@ var damagedCases = []struct {
 		"header holds 3 of /N 5 pairs"},
 	{"22-objstm-bad-first", func() []byte { return badObjStm(3, 10) }, 3, "",
 		"/First outside the data"},
-	{"23-startxref-off-by-3", startxrefOffBy3, 3, "", "xref rebuilt by scan"},
-	{"24-two-eof", twoEOF, 3, "", "xref rebuilt by scan"},
+	{"23-startxref-off-by-3", startxrefOffBy3, 0, "xref at offset", ""},
+	{"24-two-eof", twoEOF, 0, "xref at offset", ""},
 	{"25-page-in-string", variant(func(o map[int]string) {
 		o[6] = "(3 0 obj << /Type /Page >> endobj)"
 	}), 3, "", ""},
@@ -156,9 +156,8 @@ var damagedCases = []struct {
 		2, "", "kid 3 1 R (missing or free)"},
 	{"43-stale-gen-before", variant(func(o map[int]string) { o[2] = pagesNode("3 1 R 3 0 R", 2) }),
 		2, "", "kid 3 1 R (missing or free)"},
-	// The rebuild scans object headers and doesn't read free entries, so an object an update
-	// freed comes back.
-	{"45-xref-revived-deleted", xrefRevivedDeleted, 3, "", "xref rebuilt by scan"},
+	// With damaged xref refused cleanly, an unreadable startxref returns an error.
+	{"45-xref-revived-deleted", xrefRevivedDeleted, 0, "xref at offset", ""},
 	// A missing /Kids is not an array, so it is refused (35-kids-not-array's rule); pages 3–5
 	// stay in the file, unreferenced, and are not counted.
 	{"46-kids-missing", variant(func(o map[int]string) {

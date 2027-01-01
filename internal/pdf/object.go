@@ -1,3 +1,7 @@
+// Copyright © 2026 Peter Williams. All rights reserved.
+
+package pdf
+
 // object.go builds PDF objects from tokens (ISO 32000-1 §7.3). A PDF file is mostly a list of
 // numbered objects, each wrapped in "number generation obj … endobj". From three.pdf:
 //
@@ -10,8 +14,6 @@
 // point at each other. parseObject reads one object; parseIndirect reads the "3 0 obj" wrapper at
 // a byte offset and, when the dictionary is followed by the keyword stream, the binary data that
 // comes with it (Stream).
-
-package pdf
 
 import (
 	"errors"
@@ -148,21 +150,21 @@ func parseObjectDepth(l *lexer, depth int) (any, error) {
 // resolved through length.
 func parseIndirect(b []byte, off int, want Ref, length func(any) (int, error)) (any, error) {
 	if !(0 <= off && off < len(b)) {
-		return nil, fmt.Errorf("object offset %d outside file: %w", off, errXrefDamaged)
+		return nil, fmt.Errorf("object offset %d outside file", off)
 	}
 	l := lexer{b: b, pos: off}
 	num, err1 := l.expectInt()
 	gen, err2 := l.expectInt()
 	if err1 != nil || err2 != nil || l.expectKeyword("obj") != nil {
-		return nil, fmt.Errorf("no object header at offset %d: %w", off, errXrefDamaged)
+		return nil, fmt.Errorf("no object header at offset %d", off)
 	}
 	if want.Num >= 0 && num != want.Num {
-		return nil, fmt.Errorf("object number mismatch: offset %d holds %d %d, want %d %d: %w",
-			off, num, gen, want.Num, want.Gen, errXrefDamaged)
+		return nil, fmt.Errorf("object number mismatch: offset %d holds %d %d, want %d %d",
+			off, num, gen, want.Num, want.Gen)
 	}
 	if want.Num >= 0 && gen != want.Gen {
-		return nil, fmt.Errorf("object generation mismatch: offset %d holds %d %d, want %d %d: %w",
-			off, num, gen, want.Num, want.Gen, errXrefDamaged)
+		return nil, fmt.Errorf("object generation mismatch: offset %d holds %d %d, want %d %d",
+			off, num, gen, want.Num, want.Gen)
 	}
 	o, err := parseObject(&l)
 	if err != nil {

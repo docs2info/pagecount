@@ -16,7 +16,10 @@ jobs:
         with:
           go-version-file: go.mod
       # Includes TestNoNet, which runs `go list -deps` and so needs go on PATH.
-      - run: go test ./...
+      - run: go test -count=1 ./...
+      # Compile-gate build-tagged external-tool tests without requiring those tools on the runner.
+      - run: go test -tags tools -c ./cmd/compare && rm -f compare.test
+      - run: go vet ./...
 
   release:
     needs: test

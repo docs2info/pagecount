@@ -1,0 +1,28 @@
+False-alarm runs: the full test suite run 300 times on unchanged code to bound the rate at which
+it fails with no fault present (flaky tests).
+
+commit   ce624650f9b4f72e525de126a57850ebb4457ab5 (scientific-method)
+date     2026-11-22
+go       go1.27.4 darwin/arm64, Apple M1 Pro
+skipped  none (TestPerformanceCeiling included)
+
+command  go test -count=300 ./...
+result   every package ok except cmd/compare, which hit go test's default 10-minute package
+         timeout while TestReferenceTools was running (a time limit on 300 iterations, not a
+         test failure)
+
+ok  	github.com/docs2info/pagecount	54.966s
+FAIL	github.com/docs2info/pagecount/cmd/compare	600.856s  (panic: test timed out after 10m0s)
+ok  	github.com/docs2info/pagecount/cmd/corpus	20.571s
+ok  	github.com/docs2info/pagecount/cmd/summary	2.884s
+ok  	github.com/docs2info/pagecount/internal/compare	2.072s
+ok  	github.com/docs2info/pagecount/internal/pdf	373.578s
+ok  	github.com/docs2info/pagecount/replication	2.153s
+
+command  go test -count=300 -timeout=0 ./cmd/compare
+result   ok
+
+ok  	github.com/docs2info/pagecount/cmd/compare	1629.510s
+
+Every package passed 300 times: 300 clean full-suite runs, 0 failures. With 5 earlier clean
+baseline and release-CI runs, N = 305 and f ≤ 1 − 0.05^(1/305) = 0.98% (one-sided 95%).
